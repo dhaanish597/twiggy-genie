@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: twiggy-genie
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3001"
+      - key: DATABASE_URL
+        sync: false
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: BETTER_AUTH_URL
+        sync: false
+      - key: PUBLIC_APP_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: CONFIRMATION_TTL_SECONDS
+        value: "300"
+      - key: HIGH_VALUE_THRESHOLD_INR
+        value: "2000"
+      - key: TRAVEL_SPEED_KMPH
+        value: "20"

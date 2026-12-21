@@ -1,0 +1,38 @@
+{
+  "name": "twiggy-genie",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Safety-first conversational AI food-ordering platform with authenticated remote MCP server — India AI Open 2026 Round 2",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @twiggy/server dev & pnpm --filter @twiggy/web dev",
+    "dev:server": "pnpm --filter @twiggy/server dev",
+    "dev:web": "pnpm --filter @twiggy/web dev",
+    "build": "pnpm --filter @twiggy/shared build && pnpm --filter @twiggy/policies build && pnpm --filter @twiggy/database build && pnpm --filter @twiggy/commerce build && pnpm --filter @twiggy/mcp build && pnpm --filter @twiggy/agent build && pnpm --filter @twiggy/server build && pnpm --filter @twiggy/web build",
+    "typecheck": "pnpm -r typecheck",
+    "db:push": "pnpm --filter @twiggy/database db:push",
+    "db:generate": "pnpm --filter @twiggy/database db:generate",
+    "db:migrate": "pnpm --filter @twiggy/database db:migrate",
+    "db:seed": "pnpm --filter @twiggy/database db:seed",
+    "test": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:mcp": "vitest run tests/mcp",
+    "test:all": "vitest run tests/unit tests/integration tests/mcp",
+    "test:e2e": "playwright test",
+    "eval:official": "tsx evals/runner/cli.ts --suite=official",
+    "eval:extended": "tsx evals/runner/cli.ts --suite=extended",
+    "eval:deterministic": "tsx evals/runner/cli.ts --suite=all --mode=deterministic",
+    "eval:report": "tsx evals/runner/report.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "dotenv": "17.4.2",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}
