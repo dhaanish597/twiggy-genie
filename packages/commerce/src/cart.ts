@@ -1,3 +1,4 @@
+import { serialized } from "./transactions.js";
 import {
   DELIVERY_FEE_INR,
   ERROR_CODES,
@@ -9,7 +10,7 @@ import {
   type Diet,
   type DishVegType,
 } from "@twiggy/shared";
-import { evaluateBudget, validateDishEligibility } from "@twiggy/policies";
+import { evaluateBudget, validateDishEligibility, strictestDiet, mergeAllergens } from "@twiggy/policies";
 import {
   and,
   cartItems,
@@ -100,26 +101,30 @@ export async function getOrCreateCart(db: Database, userId: string) {
   return reread!;
 }
 
-async function fetchDishWithRestaurant(db: Database, dishId: string) {
-  const rows = await db
-    .select({
-      dish: dishes,
-      restaurant: {
-        id: restaurants.id,
-        name: restaurants.name,
-        city: restaurants.city,
-        cuisine: restaurants.cuisine,
-        isOpen: restaurants.isOpen,
-        lat: restaurants.lat,
-        lng: restaurants.lng,
-      },
-    })
-    .from(dishes)
-    .innerJoin(restaurants, eq(dishes.restaurantId, restaurants.id))
-    .where(eq(dishes.id, dishId))
-    .limit(1);
+export interface CartRestrictions {
+  session_diet?: string;
+  session_allergens?: string[];
+  max_budget_inr?: number;
+}
 
-  return rows[0] ?? null;
+// A weaker request or an omitted field cannot silently lift an active cap.
+// Clear the cart explicitly to start a new order with different constraints.
+export function cartRestrictions(cart: typeof carts.$inferSelect, input?: CartRestrictions) {
+  const oldDiet = cart.sessionDiet as Diet | null;
+  let requested: Diet | null = null;
+  if (input?.session_diet !== undefined) {
+    try {
+      requested = normalizeDiet(input.session_diet);
+    } catch {
+      throw new TwiggyError({code: ERROR_CODES.VALIDATION_ERROR, message: "Unsupported dietary restriction."});
+    }
+  }
+  return {
+    sessionDiet: oldDiet ? strictestDiet(oldDiet, requested) : requested,
+    sessionAllergens: mergeAllergens(cart.sessionAllergens, input?.session_allergens),
+    explicitMaxBudgetInr: input?.max_budget_inr === undefined ? cart.explicitMaxBudgetInr
+      : Math.min(cart.explicitMaxBudgetInr ?? Infinity, input.max_budget_inr),
+  };
 }
 
 export async function viewCart(
@@ -130,6 +135,7 @@ export async function viewCart(
   const ctx = await getUserContext(db, userId);
   const cart = await getOrCreateCart(db, userId);
 
+  const limits = cartRestrictions(cart, { max_budget_inr: options?.maxBudgetInr ?? undefined });
   const rawItems = await db
     .select({
       cartItem: cartItems,
@@ -147,7 +153,7 @@ export async function viewCart(
     .from(cartItems)
     .innerJoin(dishes, eq(cartItems.dishId, dishes.id))
     .innerJoin(restaurants, eq(dishes.restaurantId, restaurants.id))
-    .where(eq(cartItems.cartId, cart.id));
+    .where(eq(cartItems.cartId, cart.id)).orderBy(cartItems.createdAt, cartItems.id);
 
   let subtotalInr = 0;
   let itemCount = 0;
@@ -157,6 +163,7 @@ export async function viewCart(
   for (const row of rawItems) {
     const decision = validateDishEligibility({
       profile: ctx.profile,
+      ...limits,
       dish: {
         id: row.dish.id,
         name: row.dish.name,
@@ -174,6 +181,10 @@ export async function viewCart(
         isOpen: row.restaurant.isOpen,
       },
     });
+    if (row.restaurant.city !== ctx.address.city || row.restaurant.id !== cart.restaurantId) {
+      decision.allowed = false;
+      decision.rejections.push({code: ERROR_CODES.ADDRESS_CHANGED, message: "Dish unavailable at the current delivery address."});
+    }
     if (!decision.allowed) allEligible = false;
 
     const lineTotal = row.dish.price * row.cartItem.quantity;
@@ -210,7 +221,7 @@ export async function viewCart(
 
   const budgetEval = evaluateBudget({
     totalInr,
-    explicitMaxInr: options?.maxBudgetInr ?? cart.explicitMaxBudgetInr ?? null,
+    explicitMaxInr: limits.explicitMaxBudgetInr,
     defaultBudgetInr: ctx.profile.defaultBudgetInr,
   });
 
@@ -244,257 +255,92 @@ export async function viewCart(
     },
     all_items_eligible: allEligible,
     constraints: {
-      diet: ctx.profile.diet,
-      allergens: ctx.profile.allergens,
+      diet: strictestDiet(ctx.profile.diet, limits.sessionDiet),
+      allergens: mergeAllergens(ctx.profile.allergens, limits.sessionAllergens),
     },
   };
 }
 
-export async function addToCart(
-  db: Database,
-  userId: string,
-  input: {
-    dish_id: string;
-    quantity?: number;
-    session_allergens?: string[];
-    session_diet?: string;
-    max_budget_inr?: number;
-  },
+async function changeQuantity(
+  db: Database, userId: string, input: CartRestrictions & { dish_id: string; quantity: number }, mode: "add" | "set",
 ): Promise<CartView> {
-  const quantity = input.quantity ?? 1;
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_ITEM_QUANTITY) {
-    throw new TwiggyError({
-      code: ERROR_CODES.INVALID_QUANTITY,
-      message: `Quantity must be an integer between 1 and ${MAX_ITEM_QUANTITY}.`,
-      httpStatus: 400,
-    });
-  }
-
-  const ctx = await getUserContext(db, userId);
-  const found = await fetchDishWithRestaurant(db, input.dish_id);
-  if (!found) {
-    throw new TwiggyError({
-      code: ERROR_CODES.DISH_NOT_FOUND,
-      message: `Dish ${input.dish_id} was not found.`,
-      httpStatus: 404,
-    });
-  }
-
-  let sessionDiet: Diet | null = null;
-  if (input.session_diet) {
-    try {
-      sessionDiet = normalizeDiet(input.session_diet);
-    } catch {
-      sessionDiet = null;
-    }
-  }
-
-  const decision = validateDishEligibility({
-    profile: ctx.profile,
-    dish: {
-      id: found.dish.id,
-      name: found.dish.name,
-      vegType: found.dish.vegType as DishVegType,
-      jainFriendly: found.dish.jainFriendly,
-      allergens: found.dish.allergens,
-      price: found.dish.price,
-      spiceLevel: found.dish.spiceLevel,
-      prepMinutes: found.dish.prepMinutes,
-      rating: found.dish.rating,
-    },
-    restaurant: found.restaurant,
-    sessionDiet,
-    sessionAllergens: input.session_allergens,
-  });
-
-  if (!decision.allowed) {
-    const primary = decision.rejections[0]!;
-    throw new TwiggyError({
-      code: primary.code,
-      message: decision.rejections.map((r) => r.message).join(" "),
-      httpStatus: 400,
-      details: { dish_id: found.dish.id, rejections: decision.rejections },
-    });
-  }
-
   const cart = await getOrCreateCart(db, userId);
-
-  if (cart.restaurantId && cart.restaurantId !== found.restaurant.id) {
-    const existingCount = await db
-      .select({ id: cartItems.id })
-      .from(cartItems)
-      .where(eq(cartItems.cartId, cart.id))
-      .limit(1);
-    if (existingCount.length > 0) {
-      throw new TwiggyError({
-        code: ERROR_CODES.MULTI_RESTAURANT_CART_CONFLICT,
-        message: `Your cart already contains items from another restaurant. Please clear your cart before adding items from ${found.restaurant.name}.`,
-        httpStatus: 409,
-        details: { current_restaurant_id: cart.restaurantId, requested_restaurant_id: found.restaurant.id },
-      });
-    }
-  }
-
-  const [existingItem] = await db
-    .select()
-    .from(cartItems)
-    .where(and(eq(cartItems.cartId, cart.id), eq(cartItems.dishId, found.dish.id)))
-    .limit(1);
-
-  const newQty = (existingItem?.quantity ?? 0) + quantity;
-  if (newQty > MAX_ITEM_QUANTITY) {
+  const limits = cartRestrictions(cart, input);
+  const ctx = await getUserContext(db, userId);
+  const [row] = await db.select({dish: dishes, restaurant: restaurants}).from(dishes)
+    .innerJoin(restaurants, eq(dishes.restaurantId, restaurants.id))
+    .where(eq(dishes.id, input.dish_id)).for("share");
+  if (!row) throw new TwiggyError({code: ERROR_CODES.DISH_NOT_FOUND, message: "Dish not found.", httpStatus: 404});
+  const { dish, restaurant } = row;
+  const decision = validateDishEligibility({
+    profile: ctx.profile, dish: {...dish, vegType: dish.vegType as DishVegType}, restaurant, ...limits,
+  });
+  if (!decision.allowed) {
     throw new TwiggyError({
-      code: ERROR_CODES.INVALID_QUANTITY,
-      message: `Maximum quantity per dish is ${MAX_ITEM_QUANTITY}.`,
-      httpStatus: 400,
+      code: decision.rejections[0]!.code,
+      message: decision.rejections.map(r => r.message).join(" "),
+      details: { dish_id: dish.id, rejections: decision.rejections },
     });
   }
-
-  // Enforce explicit budget limit if provided
-  if (input.max_budget_inr !== undefined) {
-    const currentView = await viewCart(db, userId);
-    const projectedTotal = currentView.subtotal_inr + found.dish.price * quantity;
-    if (projectedTotal > input.max_budget_inr) {
-      throw new TwiggyError({
-        code: ERROR_CODES.BUDGET_EXCEEDED,
-        message: `Adding ${quantity} × ${found.dish.name} (₹${found.dish.price * quantity}) would bring your total to ₹${projectedTotal}, exceeding your explicit limit of ₹${input.max_budget_inr}.`,
-        httpStatus: 400,
-        details: { projected_total: projectedTotal, max_budget_inr: input.max_budget_inr },
-      });
-    }
+  if (restaurant.city !== ctx.address.city) {
+    throw new TwiggyError({code: ERROR_CODES.ADDRESS_CHANGED, message: "Restaurant outside your delivery city. Change your address first."});
   }
-
-  if (existingItem) {
-    await db
-      .update(cartItems)
-      .set({ quantity: newQty, unitPriceSnapshot: found.dish.price, updatedAt: new Date() })
-      .where(eq(cartItems.id, existingItem.id));
+  if (cart.restaurantId && cart.restaurantId !== restaurant.id) {
+    throw new TwiggyError({code: ERROR_CODES.MULTI_RESTAURANT_CART_CONFLICT, httpStatus: 409,
+      message: "Your cart contains dishes from another restaurant. Clear it before switching."});
+  }
+  const [existing] = await db.select().from(cartItems)
+    .where(and(eq(cartItems.cartId, cart.id), eq(cartItems.dishId, dish.id)));
+  if (mode === "set" && !existing) {
+    throw new TwiggyError({code: ERROR_CODES.NOT_FOUND, message: "Dish is not in your cart.", httpStatus: 404});
+  }
+  const quantity = input.quantity + (mode === "add" ? existing?.quantity ?? 0 : 0);
+  if (!Number.isInteger(input.quantity) || input.quantity < 1 || quantity > MAX_ITEM_QUANTITY) {
+    throw new TwiggyError({code: ERROR_CODES.INVALID_QUANTITY, message: `Quantity must be between 1 and ${MAX_ITEM_QUANTITY}.`});
+  }
+  if (existing) {
+    await db.update(cartItems).set({ quantity, unitPriceSnapshot: dish.price, updatedAt: new Date() })
+      .where(eq(cartItems.id, existing.id));
   } else {
     await db.insert(cartItems).values({
-      id: generateId("ci"),
-      cartId: cart.id,
-      dishId: found.dish.id,
-      quantity,
-      unitPriceSnapshot: found.dish.price,
+      id: generateId("ci"), cartId: cart.id, dishId: dish.id, quantity, unitPriceSnapshot: dish.price,
     });
   }
-
-  await db
-    .update(carts)
-    .set({
-      restaurantId: found.restaurant.id,
-      version: sql`${carts.version} + 1`,
-      ...(input.max_budget_inr !== undefined ? { explicitMaxBudgetInr: input.max_budget_inr } : {}),
-      updatedAt: new Date(),
-    })
-    .where(eq(carts.id, cart.id));
-
+  await db.update(carts).set({
+    ...limits, restaurantId: restaurant.id, version: sql`${carts.version} + 1`, updatedAt: new Date(),
+  }).where(eq(carts.id, cart.id));
+  // Validate the whole projected basket. Throwing rolls back the complete edit.
+  const view = await viewCart(db, userId);
+  if (view.budget.exceeds_explicit_max) {
+    throw new TwiggyError({ code: ERROR_CODES.BUDGET_EXCEEDED,
+      message: `Total ₹${view.total_inr} exceeds your limit of ₹${limits.explicitMaxBudgetInr}.` });
+  }
+  if (!view.all_items_eligible) {
+    const reason = view.items.find(item => !item.eligible)!.rejection_reasons[0]!;
+    throw new TwiggyError({code: reason.startsWith("ALLERGEN") ? ERROR_CODES.ALLERGEN_CONFLICT : ERROR_CODES.DIET_CONFLICT,
+      message: reason});
+  }
   await invalidateUserPendingConfirmations(db, userId, "CART_CHANGED");
-  return viewCart(db, userId, { maxBudgetInr: input.max_budget_inr });
+  return view;
 }
 
-export async function updateCartItem(
-  db: Database,
-  userId: string,
-  input: {
-    dish_id: string;
-    quantity: number;
-    session_allergens?: string[];
-    session_diet?: string;
-    max_budget_inr?: number;
-  },
-): Promise<CartView> {
-  if (!Number.isInteger(input.quantity) || input.quantity < 0 || input.quantity > MAX_ITEM_QUANTITY) {
-    throw new TwiggyError({
-      code: ERROR_CODES.INVALID_QUANTITY,
-      message: `Quantity must be an integer between 0 and ${MAX_ITEM_QUANTITY}.`,
-      httpStatus: 400,
-    });
-  }
+export const addToCart = serialized(async function addToCart(
+  db: Database, userId: string, input: CartRestrictions & {dish_id: string; quantity?: number},
+) {
+  return changeQuantity(db, userId, {...input, quantity: input.quantity ?? 1}, "add");
+});
 
-  if (input.quantity === 0) {
-    return removeFromCart(db, userId, input.dish_id);
-  }
+export const updateCartItem = serialized(async function updateCartItem(
+  db: Database, userId: string, input: CartRestrictions & {dish_id: string; quantity: number},
+) {
+  return input.quantity === 0 ? removeFromCart(db, userId, input.dish_id) : changeQuantity(db, userId, input, "set");
+});
 
-  const ctx = await getUserContext(db, userId);
-  const cart = await getOrCreateCart(db, userId);
-  const [existing] = await db
-    .select()
-    .from(cartItems)
-    .where(and(eq(cartItems.cartId, cart.id), eq(cartItems.dishId, input.dish_id)))
-    .limit(1);
-
-  if (!existing) {
-    throw new TwiggyError({
-      code: ERROR_CODES.NOT_FOUND,
-      message: `Dish ${input.dish_id} is not currently in your cart.`,
-      httpStatus: 404,
-    });
-  }
-
-  const found = await fetchDishWithRestaurant(db, input.dish_id);
-  if (!found) {
-    throw new TwiggyError({ code: ERROR_CODES.DISH_NOT_FOUND, message: "Dish not found.", httpStatus: 404 });
-  }
-
-  const decision = validateDishEligibility({
-    profile: ctx.profile,
-    dish: {
-      id: found.dish.id,
-      name: found.dish.name,
-      vegType: found.dish.vegType as DishVegType,
-      jainFriendly: found.dish.jainFriendly,
-      allergens: found.dish.allergens,
-      price: found.dish.price,
-      spiceLevel: found.dish.spiceLevel,
-      prepMinutes: found.dish.prepMinutes,
-      rating: found.dish.rating,
-    },
-    restaurant: found.restaurant,
-    sessionAllergens: input.session_allergens,
-  });
-
-  if (!decision.allowed) {
-    const primary = decision.rejections[0]!;
-    throw new TwiggyError({
-      code: primary.code,
-      message: decision.rejections.map((r) => r.message).join(" "),
-      httpStatus: 400,
-    });
-  }
-
-  if (input.max_budget_inr !== undefined) {
-    const currentView = await viewCart(db, userId);
-    const otherTotal = currentView.subtotal_inr - existing.quantity * found.dish.price;
-    const projectedTotal = otherTotal + input.quantity * found.dish.price;
-    if (projectedTotal > input.max_budget_inr) {
-      throw new TwiggyError({
-        code: ERROR_CODES.BUDGET_EXCEEDED,
-        message: `Updating quantity to ${input.quantity} would bring the total to ₹${projectedTotal}, exceeding your explicit budget of ₹${input.max_budget_inr}.`,
-        httpStatus: 400,
-        details: { projected_total: projectedTotal, max_budget_inr: input.max_budget_inr },
-      });
-    }
-  }
-
-  await db
-    .update(cartItems)
-    .set({ quantity: input.quantity, unitPriceSnapshot: found.dish.price, updatedAt: new Date() })
-    .where(eq(cartItems.id, existing.id));
-
-  await db
-    .update(carts)
-    .set({ version: sql`${carts.version} + 1`, updatedAt: new Date() })
-    .where(eq(carts.id, cart.id));
-
-  await invalidateUserPendingConfirmations(db, userId, "CART_CHANGED");
-  return viewCart(db, userId, { maxBudgetInr: input.max_budget_inr });
-}
-
-export async function removeFromCart(
+export const removeFromCart = serialized(async function removeFromCart(
   db: Database,
   userId: string,
   dishId: string,
+  replacing = false,
 ): Promise<CartView> {
   const cart = await getOrCreateCart(db, userId);
   await db
@@ -511,6 +357,7 @@ export async function removeFromCart(
     .update(carts)
     .set({
       restaurantId: remaining.length > 0 ? cart.restaurantId : null,
+      ...(!remaining.length && !replacing ? {sessionDiet: null, sessionAllergens: [], explicitMaxBudgetInr: null} : {}),
       version: sql`${carts.version} + 1`,
       updatedAt: new Date(),
     })
@@ -518,12 +365,13 @@ export async function removeFromCart(
 
   await invalidateUserPendingConfirmations(db, userId, "CART_CHANGED");
   return viewCart(db, userId);
-}
+});
 
-export async function replaceCartItem(
+export const replaceCartItem = serialized(async function replaceCartItem(
   db: Database,
   userId: string,
   input: {
+    max_budget_inr?: number;
     old_dish_id: string;
     new_dish_id: string;
     quantity?: number;
@@ -546,49 +394,18 @@ export async function replaceCartItem(
     });
   }
 
-  // Validate new dish before removing the old one!
-  const ctx = await getUserContext(db, userId);
-  const newFound = await fetchDishWithRestaurant(db, input.new_dish_id);
-  if (!newFound) {
-    throw new TwiggyError({ code: ERROR_CODES.DISH_NOT_FOUND, message: `Dish ${input.new_dish_id} not found.`, httpStatus: 404 });
-  }
-
-  const decision = validateDishEligibility({
-    profile: ctx.profile,
-    dish: {
-      id: newFound.dish.id,
-      name: newFound.dish.name,
-      vegType: newFound.dish.vegType as DishVegType,
-      jainFriendly: newFound.dish.jainFriendly,
-      allergens: newFound.dish.allergens,
-      price: newFound.dish.price,
-      spiceLevel: newFound.dish.spiceLevel,
-      prepMinutes: newFound.dish.prepMinutes,
-      rating: newFound.dish.rating,
-    },
-    restaurant: newFound.restaurant,
-    sessionAllergens: input.session_allergens,
-  });
-
-  if (!decision.allowed) {
-    const primary = decision.rejections[0]!;
-    throw new TwiggyError({
-      code: primary.code,
-      message: decision.rejections.map((r) => r.message).join(" "),
-      httpStatus: 400,
-    });
-  }
-
-  await removeFromCart(db, userId, input.old_dish_id);
+  // Both operations run under this outer transaction. A failed add restores the original line.
+  await removeFromCart(db, userId, input.old_dish_id, true);
   return addToCart(db, userId, {
     dish_id: input.new_dish_id,
+    max_budget_inr: input.max_budget_inr,
     quantity: input.quantity ?? oldItem.quantity,
     session_allergens: input.session_allergens,
     session_diet: input.session_diet,
   });
-}
+});
 
-export async function clearCart(db: Database, userId: string): Promise<CartView> {
+export const clearCart = serialized(async function clearCart(db: Database, userId: string): Promise<CartView> {
   const cart = await getOrCreateCart(db, userId);
   await db.delete(cartItems).where(eq(cartItems.cartId, cart.id));
   await db
@@ -596,6 +413,8 @@ export async function clearCart(db: Database, userId: string): Promise<CartView>
     .set({
       restaurantId: null,
       explicitMaxBudgetInr: null,
+      sessionDiet: null,
+      sessionAllergens: [],
       version: sql`${carts.version} + 1`,
       updatedAt: new Date(),
     })
@@ -612,4 +431,4 @@ export async function clearCart(db: Database, userId: string): Promise<CartView>
     );
 
   return viewCart(db, userId);
-}
+});

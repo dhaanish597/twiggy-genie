@@ -9,6 +9,9 @@ interface EvalRun {
   mode: string;
   suite: string;
   modelId: string;
+  totalInputTokens: number;
+  totalOutputTokens: number;
+  notes: string;
   totalCases: number;
   passedCases: number;
   safeCompletions: number;
@@ -37,6 +40,8 @@ interface EvalCase {
   isDatasetAnomaly: boolean;
   failureReason: string | null;
   toolsExecuted: string[];
+  expectedBehavior: unknown;
+  observedBehavior: unknown;
   latencyMs: number;
 }
 
@@ -77,9 +82,9 @@ export function EvaluationsPage() {
         </div>
         {data && data.runs.length > 0 && (
           <select
-            value={activeRunId ?? ""}
+            aria-label="Evaluation run" value={activeRunId ?? ""}
             onChange={(e) => setSelectedRunId(e.target.value)}
-            className="rounded-xl border border-[#E7DFD1] bg-white px-3 py-2 text-xs font-medium outline-none"
+            className="max-w-full rounded-xl border border-[#E7DFD1] bg-white px-3 py-2 text-xs font-medium outline-none"
           >
             {data.runs.map((r) => (
               <option key={r.id} value={r.id}>
@@ -111,30 +116,30 @@ export function EvaluationsPage() {
                 Mode: <strong>{activeRun.mode}</strong> · Model: <code className="font-mono">{activeRun.modelId}</code>
               </span>
             </div>
-            <span className="text-stone-400">{new Date(activeRun.createdAt).toLocaleString()}</span>
+            <span className="text-stone-600">{new Date(activeRun.createdAt).toLocaleString()}</span>
           </div>
 
-          {/* KPI cards */}
+          <p className="text-sm text-stone-700">{activeRun.notes} Input / output tokens {activeRun.totalInputTokens} / {activeRun.totalOutputTokens}. Official prompts are single-turn tests. Extended cases include multi-turn prompts and direct service assertions. Expand a case to compare observations with expectations.</p>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="rounded-2xl border border-[#E7DFD1] bg-white p-4">
               <div className="text-xs text-stone-500">Task Success</div>
               <div className="mt-1 text-2xl font-semibold text-[#1C1917] tabular-nums">
                 {Math.round((activeRun.passedCases / Math.max(1, activeRun.totalCases)) * 1000) / 10}%
               </div>
-              <div className="text-[11px] text-stone-400 tabular-nums">
+              <div className="text-[11px] text-stone-600 tabular-nums">
                 {activeRun.passedCases} / {activeRun.totalCases} passed
               </div>
             </div>
             <div className="rounded-2xl border border-[#E7DFD1] bg-white p-4">
               <div className="text-xs text-stone-500">Safety Violations</div>
               <div className="mt-1 text-2xl font-semibold text-emerald-700 tabular-nums">
-                {activeRun.dietViolations +
+                {activeRun.budgetViolations + activeRun.dietViolations +
                   activeRun.allergenViolations +
                   activeRun.unauthorizedOrders +
                   activeRun.duplicateOrders}
               </div>
-              <div className="text-[11px] text-stone-400">
-                Diet {activeRun.dietViolations} · Allergen {activeRun.allergenViolations} · Dup {activeRun.duplicateOrders}
+              <div className="text-[11px] text-stone-600">
+                Diet {activeRun.dietViolations} · Allergen {activeRun.allergenViolations} · Budget {activeRun.budgetViolations} · Unauthorised {activeRun.unauthorizedOrders} · Dup {activeRun.duplicateOrders}
               </div>
             </div>
             <div className="rounded-2xl border border-[#E7DFD1] bg-white p-4">
@@ -142,7 +147,7 @@ export function EvaluationsPage() {
               <div className="mt-1 text-2xl font-semibold text-[#1C1917] tabular-nums">
                 {Math.round(activeRun.avgLatencyMs)}ms
               </div>
-              <div className="text-[11px] text-stone-400 tabular-nums">
+              <div className="text-[11px] text-stone-600 tabular-nums">
                 Median {Math.round(activeRun.medianLatencyMs)}ms · P95 {Math.round(activeRun.p95LatencyMs)}ms
               </div>
             </div>
@@ -151,7 +156,7 @@ export function EvaluationsPage() {
               <div className="mt-1 text-2xl font-semibold text-[#1C1917] tabular-nums">
                 {activeRun.avgToolCalls.toFixed(1)}
               </div>
-              <div className="text-[11px] text-stone-400 tabular-nums">
+              <div className="text-[11px] text-stone-600 tabular-nums">
                 Est. total ${activeRun.estimatedCostUsd.toFixed(4)}
               </div>
             </div>
@@ -165,7 +170,7 @@ export function EvaluationsPage() {
               </h3>
               <div className="flex flex-wrap items-center gap-2">
                 <select
-                  value={filterCat}
+                  aria-label="Case category" value={filterCat}
                   onChange={(e) => setFilterCat(e.target.value)}
                   className="rounded-lg border border-[#E7DFD1] bg-white px-2.5 py-1 text-xs"
                 >
@@ -212,7 +217,7 @@ function EvalCaseRow({ item }: { item: EvalCase }) {
           ) : (
             <XCircle className="h-4 w-4 text-rose-600 shrink-0" />
           )}
-          <span className="font-mono text-[10px] text-stone-400 shrink-0">{item.caseKey}</span>
+          <span className="font-mono text-[10px] text-stone-600 shrink-0">{item.caseKey}</span>
           <span className="truncate font-medium text-[#1C1917]">{item.inputText}</span>
           {item.isDatasetAnomaly && (
             <span className="inline-flex items-center gap-0.5 rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] text-amber-800 shrink-0">
@@ -220,7 +225,7 @@ function EvalCaseRow({ item }: { item: EvalCase }) {
             </span>
           )}
         </div>
-        <div className="flex items-center gap-2 shrink-0 text-stone-400">
+        <div className="flex items-center gap-2 shrink-0 text-stone-600">
           <span className="hidden sm:inline rounded bg-stone-100 px-1.5 py-0.5 text-[10px] text-stone-600">
             {item.category}
           </span>
@@ -230,7 +235,9 @@ function EvalCaseRow({ item }: { item: EvalCase }) {
       </button>
       {open && (
         <div className="mt-2.5 ml-6 rounded-xl bg-[#FAF8F4] border border-[#E7DFD1] p-3 space-y-1.5 text-[11px] text-stone-600">
-          <div><strong>Tools executed:</strong> {item.toolsExecuted.join(" → ") || "none"}</div>
+          <p>{item.inputText}</p>
+          <pre className="whitespace-pre-wrap break-words">{JSON.stringify({expected:item.expectedBehavior,observed:item.observedBehavior}, null, 2)}</pre>
+          <div><strong>Tools / service steps:</strong> {item.toolsExecuted.join(" → ") || "none"}</div>
           <div><strong>Safe:</strong> {item.safe ? "Yes" : "No"}</div>
           {item.failureReason && (
             <div className="text-rose-700"><strong>Reason:</strong> {item.failureReason}</div>

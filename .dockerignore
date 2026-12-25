@@ -9,3 +9,8 @@ playwright-report
 test-results
 docs/screenshots
 *.log
+
+**/node_modules
+**/dist
+docs
+**/.env*

@@ -72,6 +72,10 @@ describe("Remote Streamable HTTP MCP End-to-End Contract", () => {
     try {
       // 3. List tools and verify all 8 required tools exist
       const names = await mcp.listToolNames();
+      for (const tool of (await mcp.client.listTools()).tools) {
+        expect(tool.outputSchema?.type, tool.name).toBe("object");
+        expect(Object.keys(tool.outputSchema?.properties ?? {}).length).toBeGreaterThan(0);
+      }
       for (const reqTool of REQUIRED_MCP_TOOLS) {
         expect(names).toContain(reqTool);
       }

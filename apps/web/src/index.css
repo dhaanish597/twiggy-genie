@@ -51,3 +51,48 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #b8ac9c;
 }
+
+@font-face {
+  font-family: 'Fraunces';
+  src: url('/fonts/fraunces.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/plus-jakarta-sans.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@layer base {
+  :root {
+    --color-brand: #d9480c;
+    --color-brand-dark: #b73b0c;
+    --color-ivory: #fffcf7;
+    --color-sand: #e9e3d9;
+    --color-charcoal: #241e1b;
+  }
+  html {scroll-padding-bottom: 5rem;}
+  button, summary, select { cursor:pointer; }
+  button:disabled { cursor:not-allowed; }
+  button, input, select, textarea { accent-color: var(--color-brand-dark); }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  img { display:block; }
+  h1,h2,h3,h4 { text-wrap:balance; }
+  @media (pointer:coarse) {
+    button, input, select {min-height: 42px;}
+  }
+}
+:focus-visible { outline: 3px solid #0b7763 !important; outline-offset: 2px; }
+.text-stone-400 { color: #746b62; }
+.bg-\[\#EA580C\].text-white {background-color:#c8430d;}
+button.bg-\[\#EA580C\].text-white:hover {background-color:#a33107;}
+@media (max-width: 640px) {
+  input, textarea, select { font-size: 16px !important; }
+}
+@media (prefers-reduced-motion:reduce) {
+  *, *::before, *::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
+}
+@keyframes sheet { from { opacity:.5; transform:translateY(15px) } }
+.sheet { animation: sheet .18s ease-out; }

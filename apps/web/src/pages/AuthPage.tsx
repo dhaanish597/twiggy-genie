@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, CheckCircle2, ShieldCheck, Sparkles, Terminal } from "lucide-react";
+import { ArrowRight, ShieldCheck, Sparkles, Terminal } from "lucide-react";
 import { apiFetch, setStoredToken } from "../lib/api";
 import { BrandMark } from "../components/BrandMark";
 
@@ -35,8 +35,7 @@ export function AuthPage({
       if (!res.ok) {
         throw new Error(json.message ?? json.error?.message ?? "Authentication failed.");
       }
-      if (json.token) setStoredToken(json.token);
-      else setStoredToken(null);
+      setStoredToken(null);
       onAuthenticated(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not authenticate.");
@@ -63,144 +62,102 @@ export function AuthPage({
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF8F4] flex flex-col lg:flex-row">
-      {/* Left editorial showcase */}
-      <div className="lg:w-[54%] bg-[#F4EFE6] border-b lg:border-b-0 lg:border-r border-[#E7DFD1] p-8 sm:p-12 lg:p-16 flex flex-col justify-between">
-        <div className="flex items-center justify-between">
-          <BrandMark size="lg" />
-          <div className="hidden sm:flex items-center gap-3 text-xs font-medium text-stone-600">
-            <button onClick={() => onOpenPublicRoute("evaluations")} className="hover:text-[#EA580C] transition">
-              Evaluations
-            </button>
-            <button onClick={() => onOpenPublicRoute("developers")} className="inline-flex items-center gap-1 hover:text-[#EA580C] transition">
-              <Terminal className="h-3.5 w-3.5" /> MCP Docs
-            </button>
-          </div>
+    <main className="min-h-dvh bg-ivory md:grid md:grid-cols-[minmax(0,1.13fr)_minmax(390px,1fr)]">
+      <section className="relative isolate flex min-h-[260px] flex-col justify-between overflow-hidden bg-stone-900 p-6 text-white md:min-h-dvh md:p-10 lg:p-14">
+        <img fetchPriority="high" src="/food/hero.webp" alt="Illustration of a shared Indian vegetarian meal"
+             className="absolute inset-0 -z-20 h-full w-full object-cover"/>
+        <div className="absolute inset-0 -z-10 bg-linear-to-t from-[#211408]/95 via-[#211408]/20 to-[#211408]/40"/>
+        <div className="w-fit rounded-full bg-ivory py-1.5 pr-4 pl-2 text-charcoal">
+          <BrandMark size="sm" />
         </div>
-
-        <div className="my-10 lg:my-0 max-w-xl">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#E7DFD1] px-3 py-1 text-xs font-medium text-[#C2410C] shadow-xs mb-5">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-            Deterministic dietary & checkout guardrails
-          </div>
-          <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight text-[#1C1917] leading-[1.12]">
-            Order food you can trust, explained dish by dish.
-          </h1>
-          <p className="mt-4 text-base text-stone-600 leading-relaxed">
-            Tell Twiggy Genie what you’re craving in English or Hinglish. Every recommendation, cart edit, and order
-            passes through the same authenticated MCP server and backend policy engine.
+        <div className="mt-12 max-w-xl">
+          <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-orange-100">
+            <Sparkles size={16}/> Your AI ordering assistant
           </p>
-
-          {/* Compact preview card (real dataset dish D2114) */}
-          <div className="mt-8 rounded-2xl border border-[#E7DFD1] bg-white p-4 shadow-sm max-w-md">
-            <div className="flex items-center justify-between text-xs text-stone-500 mb-1.5">
-              <span>Sweet Corner 85 · Bengaluru</span>
-              <span className="font-semibold text-[#1C1917] tabular-nums">₹272</span>
-            </div>
-            <div className="font-semibold text-[#1C1917]">Mysore Masala Dosa (Regular)</div>
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {["Vegetarian", "No peanut listed", "Under ₹300", "~20 min ETA"].map((tag) => (
-                <span
-                  key={tag}
-                  className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-medium text-emerald-800"
-                >
-                  <CheckCircle2 className="h-3 w-3 text-emerald-600" />
-                  {tag}
-                </span>
-              ))}
-            </div>
-          </div>
+          <h1 className="font-display text-4xl font-bold leading-[1.04] tracking-tight sm:text-5xl lg:text-6xl">
+            Order food you can trust<span className="text-orange-300">.</span>
+          </h1>
+          <p className="mt-4 max-w-md text-sm leading-relaxed text-orange-50 md:text-base">
+            Tell Genie what sounds good in English or Hinglish. Explore dishes that fit your diet and budget, then review every order before it goes through.
+          </p>
         </div>
-
-        <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-stone-500">
-          <span>120 restaurants · 3,000 dishes</span>
-          <span>Remote Streamable HTTP MCP</span>
-          <span>Two-stage approval above ₹2,000</span>
-        </div>
-      </div>
-
-      {/* Right auth card */}
-      <div className="flex-1 flex items-center justify-center p-6 sm:p-12">
-        <div className="w-full max-w-md space-y-6">
-          <div>
-            <h2 className="font-display text-2xl font-semibold text-[#1C1917]">
-              {mode === "signin" ? "Welcome back" : "Create your account"}
-            </h2>
-            <p className="mt-1 text-sm text-stone-500">
-              {mode === "signin"
-                ? "Sign in to access your dietary profile, live cart, and orders."
-                : "Set up your persistent profile and start ordering safely."}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            disabled={demoLoading}
-            onClick={handleDemo}
-            className="w-full flex items-center justify-center gap-2 rounded-2xl bg-[#EA580C] py-3 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#C2410C] active:scale-[0.99] disabled:opacity-60"
-          >
-            <Sparkles className="h-4 w-4" />
-            {demoLoading ? "Starting isolated session..." : "Try Instant Demo (Veg · No Peanut · Bengaluru)"}
-            <ArrowRight className="h-4 w-4" />
+      </section>
+      <section className="flex flex-col px-6 py-6 md:px-10 md:py-8">
+        <nav className="order-last mt-5 flex justify-center gap-7 text-sm font-semibold text-stone-600 md:order-first md:mt-0 md:justify-end">
+          <button onClick={() => onOpenPublicRoute("evaluations")} className="hover:text-brand-dark">Evaluations</button>
+          <button onClick={() => onOpenPublicRoute("developers")} className="inline-flex items-center gap-1.5 hover:text-brand-dark">
+            <Terminal size={16}/> MCP Docs
           </button>
-
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-[#E7DFD1]" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase tracking-wider">
-              <span className="bg-[#FAF8F4] px-3 text-stone-400 font-medium">Or use email</span>
+        </nav>
+        <div className="mx-auto my-auto w-full max-w-[390px] space-y-5 md:py-10">
+          <div>
+            <h2 className="font-display text-3xl font-bold tracking-tight">
+              {new URLSearchParams(location.search).has("group") ? "Join a group order" : mode === "signin" ? "Welcome to Twiggy" : "Create your account"}
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-stone-600">Try a fresh demo or sign in to keep your preferences.</p>
+          </div>
+          <div>
+            <button type="button" disabled={demoLoading || loading} onClick={handleDemo}
+              className="flex min-h-13 w-full items-center justify-between gap-2 rounded-xl bg-brand-dark px-5 font-bold text-white shadow-sm hover:bg-orange-900 disabled:opacity-60">
+              <Sparkles size={19} />
+              {demoLoading ? "Preparing your demo…" : "Try Instant Demo"}
+              <ArrowRight size={19}/>
+            </button>
+            <div className="mt-2.5 flex items-center justify-center gap-1.5 text-xs font-medium text-stone-600">
+              <ShieldCheck size={16} className="text-emerald-700" /> Bengaluru · Vegetarian · Avoid peanuts
             </div>
           </div>
-
+          <div className="flex items-center gap-4 text-xs font-medium text-stone-500">
+            <span className="h-px flex-1 bg-sand" /> or use email <span className="h-px flex-1 bg-sand" />
+          </div>
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === "signup" && (
               <div>
-                <label className="block text-xs font-medium text-stone-700 mb-1">Name</label>
+                <label htmlFor="Name" className="block text-sm font-semibold text-stone-700 mb-1.5">Name</label>
                 <input
                   type="text"
                   required
-                  value={name}
+                  id="Name" autoComplete="name" value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Dhaanish"
-                  className="w-full rounded-xl border border-[#E7DFD1] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-orange-100"
+                  placeholder="Your name"
+                  className="w-full rounded-xl border border-[#E7DFD1] bg-white px-3.5 py-3 text-sm outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-orange-100"
                 />
               </div>
             )}
             <div>
-              <label className="block text-xs font-medium text-stone-700 mb-1">Email</label>
+              <label htmlFor="Email" className="block text-sm font-semibold text-stone-700 mb-1.5">Email</label>
               <input
                 type="email"
                 required
-                value={email}
+                id="Email" autoComplete="email" value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full rounded-xl border border-[#E7DFD1] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-orange-100"
+                className="w-full rounded-xl border border-[#E7DFD1] bg-white px-3.5 py-3 text-sm outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-orange-100"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-stone-700 mb-1">Password</label>
+              <label htmlFor="Password" className="block text-sm font-semibold text-stone-700 mb-1.5">Password</label>
               <input
                 type="password"
                 required
                 minLength={6}
-                value={password}
+                id="Password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="At least 6 characters"
-                className="w-full rounded-xl border border-[#E7DFD1] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-orange-100"
+                className="w-full rounded-xl border border-[#E7DFD1] bg-white px-3.5 py-3 text-sm outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-orange-100"
               />
             </div>
 
             {error && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+              <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
                 {error}
               </div>
             )}
 
             <button
               type="submit"
-              disabled={loading}
-              className="w-full rounded-xl bg-[#1C1917] py-2.5 text-sm font-semibold text-white hover:bg-stone-800 transition disabled:opacity-50"
+              disabled={loading || demoLoading}
+              className="w-full rounded-xl bg-[#1C1917] py-3 text-sm font-semibold text-white hover:bg-stone-800 transition disabled:opacity-50"
             >
               {loading ? "Please wait..." : mode === "signin" ? "Sign in" : "Create account"}
             </button>
@@ -220,16 +177,10 @@ export function AuthPage({
             </button>
           </p>
 
-          <div className="flex sm:hidden justify-center gap-4 pt-2 text-xs font-medium text-stone-600">
-            <button onClick={() => onOpenPublicRoute("evaluations")} className="hover:text-[#EA580C]">
-              Evaluations
-            </button>
-            <button onClick={() => onOpenPublicRoute("developers")} className="hover:text-[#EA580C]">
-              MCP Docs
-            </button>
-          </div>
+
         </div>
-      </div>
-    </div>
+        <p className="mt-5 text-center text-xs leading-relaxed text-stone-600">Simulated orders only. No payments or real deliveries.</p>
+      </section>
+    </main>
   );
 }

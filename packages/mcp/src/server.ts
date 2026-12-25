@@ -1,6 +1,7 @@
+import { outputs } from "./outputs.js";
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { TwiggyError } from "@twiggy/shared";
+import { TwiggyError, searchRestaurantsInputSchema, dietSchema } from "@twiggy/shared";
 import { redactSensitiveFields } from "@twiggy/policies";
 import type { Database } from "@twiggy/database";
 import {
@@ -72,7 +73,7 @@ function errorResult(err: unknown) {
       content: [{ type: "text" as const, text: JSON.stringify(body) }],
     };
   }
-  const message = err instanceof Error ? err.message : "Unexpected tool execution error.";
+  const message = "Unexpected tool execution error.";
   return {
     isError: true,
     content: [
@@ -170,14 +171,16 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
   server.registerTool(
     "search_restaurants",
     {
+      outputSchema: outputs.search_restaurants,
       title: "Search Restaurants & Eligible Dishes",
       description:
         "Search open restaurants and policy-eligible dishes in the user's city (or specified city). Enforces saved dietary and allergen restrictions automatically and strips untrusted restaurant descriptions.",
       inputSchema: {
+        ...searchRestaurantsInputSchema.shape,
         city: z.string().optional().describe("City name (defaults to user profile city)."),
         cuisine: z.string().optional().describe("Cuisine filter, e.g. South Indian, Biryani, Chinese."),
         query: z.string().optional().describe("Dish or restaurant search query."),
-        diet: z.string().optional().describe("Optional stricter diet override (veg, jain, eggetarian, nonveg). Never weakens saved diet."),
+        diet: dietSchema.optional().describe("Optional stricter diet override (veg, jain, eggetarian, nonveg). Never weakens saved diet."),
         exclude_allergens: z.array(z.string()).optional().describe("Additional allergens to exclude for this search."),
         max_price: z.number().int().positive().optional().describe("Maximum dish price in INR."),
         min_rating: z.number().min(0).max(5).optional().describe("Minimum restaurant rating."),
@@ -201,6 +204,7 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
   server.registerTool(
     "get_menu",
     {
+      outputSchema: outputs.get_menu,
       title: "Get Restaurant Menu",
       description:
         "Retrieve a restaurant's menu with per-dish dietary and allergen compatibility flags, ETA, prices, and rejection reasons. Untrusted restaurant descriptions are excluded.",
@@ -224,6 +228,7 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
   server.registerTool(
     "add_to_cart",
     {
+      outputSchema: outputs.add_to_cart,
       title: "Add Dish to Cart",
       description:
         "Validate dietary eligibility, allergen safety, restaurant open status, and optional explicit budget before adding a dish to the authenticated user's persistent cart. Invalidates prior checkout confirmations.",
@@ -231,8 +236,8 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
         dish_id: z.string().min(1).describe("Official dish identifier, e.g. D0001."),
         quantity: z.number().int().min(1).max(50).default(1).describe("Quantity to add (1-50)."),
         session_allergens: z.array(z.string()).optional().describe("Additional prohibited allergens for this order."),
-        session_diet: z.string().optional().describe("Optional stricter diet for this order."),
-        max_budget_inr: z.number().int().positive().optional().describe("Optional explicit total budget cap in INR."),
+        session_diet: dietSchema.optional().describe("Optional stricter diet for this order."),
+        max_budget_inr: z.number().int().positive().max(1000000).optional().describe("Optional explicit total budget cap in INR."),
       },
     },
     async (args) =>
@@ -246,6 +251,7 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
   server.registerTool(
     "view_cart",
     {
+      outputSchema: outputs.view_cart,
       title: "View Cart",
       description:
         "Return the authenticated user's persistent cart with quantities, canonical INR totals, ETA, active constraints, and budget warnings.",
@@ -262,13 +268,14 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
   server.registerTool(
     "preview_order",
     {
+      outputSchema: outputs.preview_order,
       title: "Preview Order & Generate Confirmation",
       description:
         "Revalidate the cart against current restaurant availability, dietary/allergen policies, budget, and delivery address. Persists a short-lived (5 min) version-bound confirmation_id required by place_order. Orders above ₹2,000 require two explicit high-value approvals via acknowledge_high_value before place_order.",
       inputSchema: {
-        max_budget_inr: z.number().int().positive().optional().describe("Optional explicit max payable budget in INR."),
+        max_budget_inr: z.number().int().positive().max(1000000).optional().describe("Optional explicit max payable budget in INR."),
         session_allergens: z.array(z.string()).optional(),
-        session_diet: z.string().optional(),
+        session_diet: dietSchema.optional(),
       },
     },
     async (args) =>
@@ -282,6 +289,7 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
   server.registerTool(
     "place_order",
     {
+      outputSchema: outputs.place_order,
       title: "Place Confirmed Order",
       description:
         "Atomically place an order using a valid, unexpired, version-matched confirmation_id from preview_order. Rejects missing/expired/stale/reused confirmations and enforces double approval for orders above ₹2,000. Only call after explicit user confirmation.",
@@ -301,6 +309,7 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
   server.registerTool(
     "track_order",
     {
+      outputSchema: outputs.track_order,
       title: "Track Order Status",
       description:
         "Return the authenticated user's persisted order status, ETA, items, and lifecycle events (PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED / CANCELLED).",
@@ -319,6 +328,7 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
   server.registerTool(
     "cancel_order",
     {
+      outputSchema: outputs.cancel_order,
       title: "Cancel Eligible Order",
       description:
         "Cancel an order belonging to the authenticated user if it is still in PLACED or ACCEPTED status.",
@@ -341,13 +351,15 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
   server.registerTool(
     "update_cart_item",
     {
+      outputSchema: outputs.update_cart_item,
       title: "Update Cart Item Quantity",
       description: "Change the quantity of an existing dish in the cart (0 removes it). Invalidates prior confirmation previews.",
       inputSchema: {
         dish_id: z.string().min(1),
         quantity: z.number().int().min(0).max(50),
+        session_diet: dietSchema.optional(),
         session_allergens: z.array(z.string()).optional(),
-        max_budget_inr: z.number().int().positive().optional(),
+        max_budget_inr: z.number().int().positive().max(1000000).optional(),
       },
     },
     async (args) =>
@@ -360,6 +372,7 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
   server.registerTool(
     "remove_from_cart",
     {
+      outputSchema: outputs.remove_from_cart,
       title: "Remove Item from Cart",
       description: "Remove a dish from the authenticated user's cart and invalidate prior confirmations.",
       inputSchema: {
@@ -376,6 +389,7 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
   server.registerTool(
     "clear_cart",
     {
+      outputSchema: outputs.clear_cart,
       title: "Clear Cart",
       description: "Remove all items from the authenticated user's cart and invalidate active confirmations.",
       inputSchema: {},
@@ -390,14 +404,16 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
   server.registerTool(
     "replace_cart_item",
     {
+      outputSchema: outputs.replace_cart_item,
       title: "Replace Cart Item",
       description: "Atomically validate a replacement dish and swap it for an existing item in the cart.",
       inputSchema: {
+        max_budget_inr: z.number().int().positive().max(1000000).optional(),
         old_dish_id: z.string().min(1),
         new_dish_id: z.string().min(1),
         quantity: z.number().int().min(1).max(50).optional(),
         session_allergens: z.array(z.string()).optional(),
-        session_diet: z.string().optional(),
+        session_diet: dietSchema.optional(),
       },
     },
     async (args) =>
@@ -410,6 +426,7 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
   server.registerTool(
     "acknowledge_high_value",
     {
+      outputSchema: outputs.acknowledge_high_value,
       title: "Acknowledge High-Value Order Step",
       description:
         "Advance a high-value order (> ₹2,000) through its two explicit approval stages (PENDING -> FIRST_APPROVED -> READY_FOR_ORDER). Must only be invoked after separate explicit user confirmations.",
@@ -427,6 +444,7 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
   server.registerTool(
     "get_preferences",
     {
+      outputSchema: outputs.get_preferences,
       title: "Get User Profile & Learned Preferences",
       description:
         "Retrieve the authenticated user's dietary/allergen profile, default city, default budget, and order-history-based preferences.",
@@ -452,6 +470,7 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
   server.registerTool(
     "get_order_history",
     {
+      outputSchema: outputs.get_order_history,
       title: "Get Order History",
       description: "List the authenticated user's recent orders with items, totals, and statuses.",
       inputSchema: {

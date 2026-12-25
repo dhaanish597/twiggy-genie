@@ -6,7 +6,7 @@ import {
   addGroupCartItem,
   addToCart,
   cancelOrder,
-  checkoutGroupOrder,
+  checkoutGroupOrder, previewGroupOrder,
   createEvalUserWithToken,
   createGroupOrder,
   joinGroupOrder,
@@ -191,6 +191,7 @@ describe("Commerce Integration (PostgreSQL)", () => {
       hostDisplayName: "Host",
     });
     const joined = await joinGroupOrder(db, grp.invite_code, {
+      userId: other.userId,
       displayName: "PureVegFriend",
       diet: "veg",
       allergens: ["peanut"],
@@ -199,7 +200,7 @@ describe("Commerce Integration (PostgreSQL)", () => {
     // PureVegFriend cannot add non-veg D0002 (Chettinad Chicken)
     await expect(
       addGroupCartItem(db, grp.invite_code, {
-        participantId: joined.participant_id,
+        userId: other.userId, participantId: joined.participant_id,
         dishId: "D0002",
         quantity: 1,
       }),
@@ -207,18 +208,19 @@ describe("Commerce Integration (PostgreSQL)", () => {
 
     // Can add veg D0001 (Mysore Masala Dosa at R001)
     await addGroupCartItem(db, grp.invite_code, {
-      participantId: joined.participant_id,
+      userId: other.userId, participantId: joined.participant_id,
       dishId: "D0001",
       quantity: 1,
     });
 
+    const preview = await previewGroupOrder(db, host.userId, grp.invite_code);
     // Non-host cannot checkout
-    await expect(checkoutGroupOrder(db, other.userId, grp.invite_code)).rejects.toMatchObject({
+    await expect(checkoutGroupOrder(db, other.userId, grp.invite_code, preview.confirmation_id)).rejects.toMatchObject({
       code: "GROUP_HOST_ONLY",
     });
 
     // Host checks out cleanly
-    const ord = await checkoutGroupOrder(db, host.userId, grp.invite_code);
+    const ord = await checkoutGroupOrder(db, host.userId, grp.invite_code, preview.confirmation_id);
     expect(ord.status).toBe("PLACED");
     expect(ord.total_inr).toBe(343);
   });

@@ -1,3 +1,4 @@
+import { trustedOrigins, origin } from "./config.js";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { bearer } from "better-auth/plugins";
@@ -13,14 +14,8 @@ export function createAuth(databaseUrl?: string) {
 
   return betterAuth({
     secret,
-    baseURL: process.env.BETTER_AUTH_URL ?? `http://localhost:${process.env.PORT ?? 3001}`,
-    trustedOrigins: [
-      "http://localhost:5173",
-      "http://localhost:3001",
-      "http://127.0.0.1:5173",
-      "http://127.0.0.1:3001",
-      ...(process.env.PUBLIC_APP_URL ? [process.env.PUBLIC_APP_URL] : []),
-    ],
+    baseURL: origin ?? process.env.BETTER_AUTH_URL ?? `http://localhost:${process.env.PORT ?? 3001}`,
+    trustedOrigins,
     database: drizzleAdapter(db, {
       provider: "pg",
       schema: { user, session, account, verification },

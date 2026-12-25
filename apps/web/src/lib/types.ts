@@ -208,3 +208,11 @@ export interface ProfileResponse {
     last_order_id: string | null;
   };
 }
+
+export interface ChatConstraints {
+  sessionDiet?: Diet;
+  sessionAllergens?: string[];
+  explicitMaxBudgetInr?: number;
+  servings?: number;
+  plan?: boolean;
+}

@@ -46,6 +46,7 @@ export function createAuthMiddleware(db: Database, auth: AuthInstance) {
           }
         }
 
+        if (bearer?.startsWith("tg_")) return res.status(401).json({ error: { code: "UNAUTHORIZED", message: "Invalid or expired token." } });
         const sess = await auth.api.getSession({
           headers: fromNodeHeaders(req.headers),
         });

@@ -1,3 +1,4 @@
+import { serialized } from "./transactions.js";
 import {
   CITY_CENTRES,
   ERROR_CODES,
@@ -122,7 +123,7 @@ export async function getUserContext(
   };
 }
 
-export async function updateUserProfile(
+export const updateUserProfile = serialized(async function updateUserProfile(
   db: Database,
   userId: string,
   input: {
@@ -152,7 +153,7 @@ export async function updateUserProfile(
     })
     .where(eq(profiles.userId, userId));
 
-  // If city changed and default address is the city-centre default, align coordinates cleanly
+  // Switch delivery city without overwriting a previously saved street address.
   if (input.city) {
     const centre = CITY_CENTRES[input.city];
     const [defaultAddr] = await db
@@ -161,23 +162,26 @@ export async function updateUserProfile(
       .where(and(eq(addresses.userId, userId), eq(addresses.isDefault, true)))
       .limit(1);
     if (defaultAddr && defaultAddr.city !== input.city) {
-      await db
-        .update(addresses)
-        .set({
-          city: input.city,
-          line1: centre.label,
-          lat: centre.lat,
-          lng: centre.lng,
-          version: sql`${addresses.version} + 1`,
-          updatedAt: new Date(),
-        })
-        .where(eq(addresses.id, defaultAddr.id));
+      await db.update(addresses).set({isDefault: false}).where(eq(addresses.userId, userId));
+      const [saved] = await db.select().from(addresses)
+        .where(and(eq(addresses.userId, userId), eq(addresses.city, input.city)))
+        .orderBy(desc(addresses.updatedAt)).limit(1);
+      if (saved) {
+        await db.update(addresses).set({
+          isDefault: true, version: sql`${addresses.version} + 1`, updatedAt: new Date(),
+        }).where(eq(addresses.id, saved.id));
+      } else {
+        await db.insert(addresses).values({
+          id: generateId("addr"), userId, label: "Default", city: input.city, line1: centre.label,
+          lat: centre.lat, lng: centre.lng, isDefault: true, version: 1,
+        });
+      }
     }
   }
 
   await invalidateUserPendingConfirmations(db, userId, "PROFILE_CHANGED");
   return getUserContext(db, userId);
-}
+});
 
 export async function listUserAddresses(db: Database, userId: string) {
   await ensureUserInitialized(db, userId);
@@ -188,7 +192,7 @@ export async function listUserAddresses(db: Database, userId: string) {
     .orderBy(desc(addresses.isDefault), desc(addresses.updatedAt));
 }
 
-export async function createUserAddress(
+export const createUserAddress = serialized(async function createUserAddress(
   db: Database,
   userId: string,
   input: {
@@ -237,9 +241,9 @@ export async function createUserAddress(
   }
 
   return created;
-}
+});
 
-export async function setDefaultUserAddress(
+export const setDefaultUserAddress = serialized(async function setDefaultUserAddress(
   db: Database,
   userId: string,
   addressId: string,
@@ -276,4 +280,4 @@ export async function setDefaultUserAddress(
 
   await invalidateUserPendingConfirmations(db, userId, "ADDRESS_CHANGED");
   return updated;
-}
+});

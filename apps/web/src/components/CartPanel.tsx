@@ -24,12 +24,12 @@ export function CartPanel({
 
   return (
     <div className="flex h-full flex-col bg-white">
-      <div className="flex items-center justify-between border-b border-[#E7DFD1] px-4 py-3.5">
+      <div className="flex items-center justify-between border-b border-[#E7DFD1] px-5 min-h-16">
         <div className="flex items-center gap-2">
           <ShoppingBag className="h-4.5 w-4.5 text-[#EA580C]" />
-          <h2 className="font-semibold text-sm text-[#1C1917]">Live Cart</h2>
+          <h2 className="font-display font-bold text-xl tracking-tight">Live Cart</h2>
           {cart && cart.item_count > 0 && (
-            <span className="rounded-full bg-[#FFF7ED] border border-orange-200 px-2 py-0.5 text-[11px] font-semibold text-[#C2410C] tabular-nums">
+            <span className="rounded-full bg-[#FFF7ED] border border-orange-200 px-2 py-0.5 text-xs font-semibold text-[#C2410C] tabular-nums">
               {cart.item_count}
             </span>
           )}
@@ -49,7 +49,7 @@ export function CartPanel({
 
       {/* Active guardrails strip */}
       {cart && (
-        <div className="border-b border-stone-100 bg-[#FAF8F4] px-4 py-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+        <div className="mx-4 mt-3 rounded-xl bg-emerald-50 px-3 py-3 flex flex-wrap items-center gap-1.5 text-xs">
           <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
             <ShieldCheck className="h-3.5 w-3.5" />
             {formatDiet(cart.constraints.diet)}
@@ -70,12 +70,12 @@ export function CartPanel({
           </div>
         ) : !cart || cart.items.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center py-12 text-center">
-            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FAF8F4] border border-[#E7DFD1]">
-              <ShoppingBag className="h-5 w-5 text-stone-400" />
+            <div className="mb-4 grid size-20 place-items-center rounded-full bg-orange-50">
+              <ShoppingBag className="size-8 text-brand-dark" strokeWidth={1.5} />
             </div>
-            <p className="text-sm font-medium text-stone-700">Your cart is empty</p>
+            <p className="text-base font-bold text-charcoal">Your cart is empty</p>
             <p className="mt-1 max-w-[200px] text-xs text-stone-500 leading-relaxed">
-              Ask Genie for a meal or pick dishes from Discover to build a verified order.
+              Choose dishes from one restaurant to get started.
             </p>
           </div>
         ) : (
@@ -83,11 +83,11 @@ export function CartPanel({
             {cart.restaurant && (
               <div className="rounded-xl border border-[#E7DFD1] bg-[#FAF8F4] px-3 py-2">
                 <div className="text-xs font-semibold text-[#1C1917]">{cart.restaurant.name}</div>
-                <div className="mt-0.5 flex items-center gap-2 text-[11px] text-stone-500">
+                <div className="mt-0.5 flex items-center gap-2 text-xs text-stone-500">
                   <span>{cart.restaurant.cuisine}</span>
                   <span>·</span>
                   <span className="inline-flex items-center gap-1 tabular-nums">
-                    <Clock className="h-3 w-3" />~{cart.eta_minutes} min
+                    <Clock className="h-4 w-4" />~{cart.eta_minutes} min
                   </span>
                   {!cart.restaurant.is_open && (
                     <span className="font-semibold text-rose-600">CLOSED</span>
@@ -104,15 +104,15 @@ export function CartPanel({
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, height: 0 }}
-                  className="rounded-xl border border-stone-200/80 bg-white p-3"
+                  className="border-b border-sand py-4"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
                         <DietDot vegType={item.veg_type} jainFriendly={item.jain_friendly} />
-                        <span className="truncate text-xs font-semibold text-[#1C1917]">{item.name}</span>
+                        <span className="text-sm font-semibold text-[#1C1917]">{item.name}</span>
                       </div>
-                      <div className="mt-0.5 text-[11px] text-stone-500 tabular-nums">
+                      <div className="mt-0.5 text-xs text-stone-500 tabular-nums">
                         ₹{item.unit_price} each
                       </div>
                       {!item.eligible && (
@@ -130,9 +130,9 @@ export function CartPanel({
                           disabled={busy}
                           aria-label={`Decrease quantity of ${item.name}`}
                           onClick={() => onUpdateQty(item.dish_id, item.quantity - 1)}
-                          className="p-1 text-stone-600 hover:text-[#EA580C] disabled:opacity-40"
+                          className="size-9 grid place-items-center text-stone-600 hover:text-[#EA580C] disabled:opacity-40"
                         >
-                          <Minus className="h-3 w-3" />
+                          <Minus className="h-4 w-4" />
                         </button>
                         <span className="w-6 text-center text-xs font-semibold tabular-nums">
                           {item.quantity}
@@ -142,9 +142,9 @@ export function CartPanel({
                           disabled={busy}
                           aria-label={`Increase quantity of ${item.name}`}
                           onClick={() => onUpdateQty(item.dish_id, item.quantity + 1)}
-                          className="p-1 text-stone-600 hover:text-[#EA580C] disabled:opacity-40"
+                          className="size-9 grid place-items-center text-stone-600 hover:text-[#EA580C] disabled:opacity-40"
                         >
-                          <Plus className="h-3 w-3" />
+                          <Plus className="h-4 w-4" />
                         </button>
                       </div>
                     </div>
@@ -157,7 +157,7 @@ export function CartPanel({
             {cart.budget.warnings.length > 0 && (
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-1">
                 {cart.budget.warnings.map((w) => (
-                  <div key={w} className="flex items-start gap-2 text-[11px] text-amber-900">
+                  <div key={w} className="flex items-start gap-2 text-xs text-amber-900">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600 mt-0.5" />
                     <span>{w}</span>
                   </div>
@@ -172,7 +172,7 @@ export function CartPanel({
         <div className="border-t border-[#E7DFD1] bg-[#FAF8F4] px-4 py-3.5 space-y-3">
           {budgetRef !== null && (
             <div className="space-y-1">
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <span className="text-stone-500">
                   {cart.budget.explicit_max_inr ? "Explicit limit" : "Default budget"}
                 </span>
@@ -202,7 +202,7 @@ export function CartPanel({
             </div>
             <div className="flex justify-between text-stone-600">
               <span>Delivery & taxes</span>
-              <span className="text-emerald-700 font-medium">₹0</span>
+              <span className="text-emerald-700 font-medium">₹{cart.delivery_fee_inr + cart.taxes_inr}</span>
             </div>
             <div className="flex justify-between pt-1.5 border-t border-[#E7DFD1] text-sm font-semibold text-[#1C1917]">
               <span>Total payable</span>
@@ -214,12 +214,12 @@ export function CartPanel({
             type="button"
             disabled={busy || !cart.all_items_eligible || cart.restaurant?.is_open === false}
             onClick={onPreview}
-            className="w-full rounded-xl bg-[#EA580C] py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#C2410C] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full rounded-xl bg-[#EA580C] py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#C2410C] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
           >
             Review Order Preview
           </button>
-          <p className="text-center text-[10px] text-stone-400">
-            Cart v{cart.version} · Confirmation required before placing
+          <p className="text-center text-xs text-stone-400">
+            You’ll confirm before placing your order.
           </p>
         </div>
       )}

@@ -36,11 +36,14 @@ jobs:
           version: 12.14.0
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm typecheck
-      - run: pnpm db:push
+      - run: pnpm db:migrate
       - run: pnpm db:seed
       - run: pnpm test:all
+      - run: pnpm eval:deterministic
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e

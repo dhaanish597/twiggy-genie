@@ -85,6 +85,14 @@ export const addressCreateSchema = z.object({
 });
 
 export const searchRestaurantsInputSchema = z.object({
+  exclude_terms: z.array(z.string().min(1).max(80)).max(20).optional(),
+  exclude_ids: z.array(z.string().max(40)).max(50).optional(),
+  restaurant_name: z.string().max(120).optional(),
+  min_price: z.number().int().nonnegative().optional(),
+  portions: z.number().int().min(1).max(50).optional(),
+  plan: z.boolean().optional(),
+  dessert: z.boolean().optional(),
+  dish_only: z.boolean().optional(),
   city: z.string().optional(),
   cuisine: z.string().optional(),
   query: z.string().max(120).optional(),
@@ -116,16 +124,16 @@ export const addToCartInputSchema = z.object({
   dish_id: z.string().min(1).max(40),
   quantity: z.number().int().min(1).max(50).default(1),
   session_allergens: z.array(z.string()).optional(),
-  session_diet: z.string().optional(),
-  max_budget_inr: z.number().int().positive().optional(),
+  session_diet: flexibleDietSchema.optional(),
+  max_budget_inr: z.number().int().positive().max(1000000).optional(),
 });
 
 export const updateCartItemInputSchema = z.object({
   dish_id: z.string().min(1).max(40),
   quantity: z.number().int().min(0).max(50),
   session_allergens: z.array(z.string()).optional(),
-  session_diet: z.string().optional(),
-  max_budget_inr: z.number().int().positive().optional(),
+  session_diet: flexibleDietSchema.optional(),
+  max_budget_inr: z.number().int().positive().max(1000000).optional(),
 });
 
 export const removeFromCartInputSchema = z.object({
@@ -133,18 +141,19 @@ export const removeFromCartInputSchema = z.object({
 });
 
 export const replaceCartItemInputSchema = z.object({
+  max_budget_inr: z.number().int().positive().max(1000000).optional(),
   old_dish_id: z.string().min(1).max(40),
   new_dish_id: z.string().min(1).max(40),
   quantity: z.number().int().min(1).max(50).optional(),
   session_allergens: z.array(z.string()).optional(),
-  session_diet: z.string().optional(),
+  session_diet: flexibleDietSchema.optional(),
 });
 
 export const previewOrderInputSchema = z.object({
   address_id: z.string().optional(),
-  max_budget_inr: z.number().int().positive().optional(),
+  max_budget_inr: z.number().int().positive().max(1000000).optional(),
   session_allergens: z.array(z.string()).optional(),
-  session_diet: z.string().optional(),
+  session_diet: flexibleDietSchema.optional(),
 });
 
 export const placeOrderInputSchema = z.object({

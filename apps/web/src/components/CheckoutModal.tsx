@@ -1,3 +1,4 @@
+import { Dialog } from "./Dialog";
 import { useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Clock, MapPin, ShieldCheck, X } from "lucide-react";
 import { motion } from "motion/react";
@@ -35,16 +36,16 @@ export function CheckoutModal({
   const needsHvAck = preview.requires_high_value_approval && preview.stage !== "READY_FOR_ORDER";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/45 p-4 backdrop-blur-xs">
+    <Dialog label="Checkout" onClose={onClose} className="items-center justify-center p-3">
       <motion.div
         initial={{ opacity: 0, scale: 0.97, y: 8 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.16 }}
-        className="w-full max-w-md overflow-hidden rounded-3xl border border-[#E7DFD1] bg-white shadow-2xl"
+        className="flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-3xl border border-[#E7DFD1] bg-white shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-[#E7DFD1] bg-[#FAF8F4] px-5 py-4">
           <div>
-            <h3 className="font-display text-lg font-semibold text-[#1C1917]">Confirm your order</h3>
+            <h3 className="font-display text-xl font-semibold text-[#1C1917]">Confirm your order</h3>
             <p className="text-xs text-stone-500">
               {preview.restaurant.name} · {preview.restaurant.city}
             </p>
@@ -53,17 +54,17 @@ export function CheckoutModal({
             type="button"
             aria-label="Close confirmation dialog"
             onClick={onClose}
-            className="rounded-xl p-1.5 text-stone-400 hover:bg-stone-200/60 hover:text-stone-700"
+            className="size-11 grid place-items-center rounded-xl text-stone-500 hover:bg-stone-200/60 hover:text-stone-700"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="max-h-[65vh] overflow-y-auto px-5 py-4 space-y-4">
+        <div className="min-h-0 overflow-y-auto px-5 py-4 space-y-4">
           <div className="flex items-center justify-between rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs">
             <span className="inline-flex items-center gap-1.5 font-medium text-emerald-800">
               <ShieldCheck className="h-4 w-4 text-emerald-600" />
-              All policies verified
+              Menu checks passed
             </span>
             <span className={`font-mono font-medium tabular-nums ${isExpired ? "text-rose-600" : "text-emerald-700"}`}>
               {isExpired ? "EXPIRED" : `${mins}:${secs} left`}
@@ -81,7 +82,7 @@ export function CheckoutModal({
             ))}
             <div className="flex justify-between border-t border-stone-100 pt-2 text-xs text-stone-500">
               <span>Delivery fee & taxes</span>
-              <span className="text-emerald-700 font-medium">₹0</span>
+              <span className="text-emerald-700 font-medium">₹{preview.delivery_fee_inr + preview.taxes_inr}</span>
             </div>
             <div className="flex justify-between border-t border-[#E7DFD1] pt-2 text-sm font-semibold text-[#1C1917]">
               <span>Total payable</span>
@@ -126,19 +127,16 @@ export function CheckoutModal({
             </div>
           )}
 
-          <div className="rounded-lg bg-stone-50 px-3 py-2 font-mono text-[10px] text-stone-500 flex justify-between">
-            <span>confirmation_id</span>
-            <span className="truncate max-w-[200px]">{preview.confirmation_id}</span>
-          </div>
+          <p className="text-xs text-stone-600">This is a simulated order. No payment will be taken.</p>
 
           {error && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+            <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
               {error}
             </div>
           )}
         </div>
 
-        <div className="border-t border-[#E7DFD1] bg-[#FAF8F4] px-5 py-3.5 flex gap-2.5">
+        <div className="border-t border-[#E7DFD1] bg-[#FAF8F4] px-4 py-3.5 flex shrink-0 gap-2.5">
           <button
             type="button"
             onClick={onClose}
@@ -171,6 +169,6 @@ export function CheckoutModal({
           )}
         </div>
       </motion.div>
-    </div>
+    </Dialog>
   );
 }

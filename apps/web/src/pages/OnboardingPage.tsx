@@ -9,6 +9,7 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
   const [diet, setDiet] = useState<Diet>("veg");
   const [allergens, setAllergens] = useState<string[]>([]);
   const [budget, setBudget] = useState<string>("500");
+  const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
   const toggleAllergen = (a: string) => {
@@ -24,11 +25,13 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
           city,
           diet,
           allergens,
-          defaultBudgetInr: budget ? Number.parseInt(budget, 10) : null,
+          defaultBudgetInr: budget ? Number(budget) : null,
           onboardingCompleted: true,
         }),
       });
       onComplete();
+    } catch(err) {
+      setError(err instanceof Error ? err.message : "Could not save profile.");
     } finally {
       setSaving(false);
     }
@@ -41,7 +44,7 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
         <div>
           <h1 className="font-display text-2xl font-semibold text-[#1C1917]">Personalise your food safety rules</h1>
           <p className="mt-1 text-sm text-stone-500">
-            These preferences are enforced deterministically on every search, cart edit, and order preview.
+            Genie checks these preferences against the menu when you search, add dishes and check out.
           </p>
         </div>
 
@@ -54,7 +57,7 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
               <button
                 key={c}
                 type="button"
-                onClick={() => setCity(c)}
+                aria-pressed={city === c} onClick={() => setCity(c)}
                 className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                   city === c
                     ? "border-[#EA580C] bg-[#FFF7ED] text-[#C2410C]"
@@ -76,7 +79,7 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
               <button
                 key={d}
                 type="button"
-                onClick={() => setDiet(d)}
+                aria-pressed={diet === d} onClick={() => setDiet(d)}
                 className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                   diet === d
                     ? "border-emerald-600 bg-emerald-50 text-emerald-800"
@@ -98,7 +101,7 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
                 <button
                   key={a}
                   type="button"
-                  onClick={() => toggleAllergen(a)}
+                  aria-pressed={active} onClick={() => toggleAllergen(a)}
                   className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
                     active
                       ? "border-rose-400 bg-rose-50 text-rose-800"
@@ -118,7 +121,7 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
           </label>
           <input
             type="number"
-            min={50}
+            aria-label="Default meal budget in rupees" min={1}
             max={50000}
             value={budget}
             onChange={(e) => setBudget(e.target.value)}
@@ -129,6 +132,7 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
           </p>
         </div>
 
+        {error && <p role="alert" className="text-sm text-rose-800">{error}</p>}
         <button
           type="button"
           disabled={saving}

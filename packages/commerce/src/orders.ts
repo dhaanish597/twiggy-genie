@@ -1,3 +1,5 @@
+import { groupLines, lockHostGroup } from "./groupLines.js";
+import { lockUser } from "./transactions.js";
 import {
   CANCELLABLE_ORDER_STATUSES,
   DELIVERY_FEE_INR,
@@ -6,14 +8,14 @@ import {
   TwiggyError,
   calculateEta,
   type ConfirmationStage,
-  type DishVegType,
+  type DishVegType, type Diet,
   type OrderStatus,
 } from "@twiggy/shared";
 import { validateConfirmationState, validateDishEligibility } from "@twiggy/policies";
 import {
   addresses,
   and,
-  cartItems,
+  cartItems, groupOrders,
   carts,
   confirmations,
   desc,
@@ -82,11 +84,15 @@ export interface OrderView {
  * Survives server restarts seamlessly because all progression is derived from persisted DB timestamps.
  */
 export async function syncOrderLifecycle(db: Database, orderId: string): Promise<void> {
+  await db.transaction(tx => advanceLocked(tx, orderId));
+}
+
+async function advanceLocked(db: Database, orderId: string) {
   const [ord] = await db
     .select()
     .from(orders)
     .where(eq(orders.id, orderId))
-    .limit(1);
+    .limit(1).for("update");
 
   if (!ord || ord.status === "DELIVERED" || ord.status === "CANCELLED") return;
 
@@ -188,6 +194,7 @@ export async function placeOrder(
     confirmation_id: string;
     idempotency_key?: string;
     high_value_confirmed?: boolean;
+    groupInvite?: string;
   },
 ): Promise<OrderView & { idempotent_replay?: boolean }> {
   if (!input.confirmation_id || input.confirmation_id.trim().length < 8) {
@@ -198,46 +205,12 @@ export async function placeOrder(
     });
   }
 
-  // Idempotent replay check before starting lock transaction
-  if (input.idempotency_key) {
-    const [existingByKey] = await db
-      .select({ id: orders.id })
-      .from(orders)
-      .where(and(eq(orders.userId, userId), eq(orders.idempotencyKey, input.idempotency_key)))
-      .limit(1);
-    if (existingByKey) {
-      const view = await buildOrderView(db, existingByKey.id);
-      return { ...view, idempotent_replay: true };
-    }
-  }
-
   const stepIntervalMs = Number.parseInt(process.env.ORDER_STEP_INTERVAL_MS ?? "15000", 10);
-
-  const createdOrderId = await db.transaction(async (tx) => {
-    // Acquire row-level lock on confirmation so concurrent requests serialize cleanly
-    const lockRes = await tx.execute(
-      sql`SELECT * FROM confirmations WHERE id = ${input.confirmation_id} FOR UPDATE`,
-    );
-    const rawConf = lockRes.rows[0] as
-      | {
-          id: string;
-          user_id: string;
-          cart_id: string;
-          cart_version: number;
-          profile_version: number;
-          address_id: string;
-          address_version: number;
-          restaurant_id: string;
-          total_inr: number;
-          subtotal_inr: number;
-          delivery_fee_inr: number;
-          taxes_inr: number;
-          eta_minutes: number;
-          requires_high_value_approval: boolean;
-          stage: ConfirmationStage;
-          expires_at: string | Date;
-        }
-      | undefined;
+  const result = await db.transaction(async (tx) => {
+    await lockUser(tx, userId);
+    const group = input.groupInvite ? await lockHostGroup(tx, userId, input.groupInvite) : null;
+    const [rawConf] = await tx.select().from(confirmations)
+      .where(eq(confirmations.id, input.confirmation_id)).for("update");
 
     if (!rawConf) {
       throw new TwiggyError({
@@ -247,7 +220,7 @@ export async function placeOrder(
       });
     }
 
-    if (rawConf.user_id !== userId) {
+    if (rawConf.userId !== userId) {
       throw new TwiggyError({
         code: ERROR_CODES.FORBIDDEN,
         message: "This confirmation belongs to another user.",
@@ -255,30 +228,31 @@ export async function placeOrder(
       });
     }
 
-    // If already consumed and matching idempotency key, replay cleanly
-    if (rawConf.stage === "CONSUMED") {
-      if (input.idempotency_key) {
-        const [existingOrder] = await tx
-          .select({ id: orders.id, idempotencyKey: orders.idempotencyKey })
-          .from(orders)
-          .where(eq(orders.confirmationId, rawConf.id))
-          .limit(1);
-        if (existingOrder && existingOrder.idempotencyKey === input.idempotency_key) {
-          return existingOrder.id;
+    if (rawConf.groupId !== (group?.id ?? null) || (group && group.pendingConfirmationToken !== rawConf.id)) {
+      throw new TwiggyError({code: ERROR_CODES.CART_CHANGED, httpStatus: 409,
+        message: "This preview does not match the current basket. Request a fresh preview."});
+    }
+    if (input.idempotency_key) {
+      const [existing] = await tx.select({id: orders.id, confirmationId: orders.confirmationId})
+        .from(orders).where(and(eq(orders.userId, userId), eq(orders.idempotencyKey, input.idempotency_key)));
+      if (existing) {
+        if (existing.confirmationId !== rawConf.id) {
+          throw new TwiggyError({code: ERROR_CODES.VALIDATION_ERROR, httpStatus: 409,
+            message: "Idempotency key already belongs to another preview."});
         }
+        return { orderId: existing.id, replay: true };
       }
-      throw new TwiggyError({
-        code: ERROR_CODES.CONFIRMATION_ALREADY_USED,
-        message: "This confirmation has already been used to place an order.",
-        httpStatus: 409,
-      });
+    }
+    if (rawConf.stage === "CONSUMED") {
+      throw new TwiggyError({code: ERROR_CODES.CONFIRMATION_ALREADY_USED, httpStatus: 409,
+        message: "This confirmation has already been used to place an order."});
     }
 
     // Load live cart, profile, address, items
     const [cart] = await tx
       .select()
       .from(carts)
-      .where(eq(carts.id, rawConf.cart_id))
+      .where(eq(carts.id, rawConf.cartId))
       .limit(1);
 
     const [prof] = await tx
@@ -290,10 +264,10 @@ export async function placeOrder(
     const [addr] = await tx
       .select()
       .from(addresses)
-      .where(and(eq(addresses.id, rawConf.address_id), eq(addresses.userId, userId)))
+      .where(and(eq(addresses.id, rawConf.addressId), eq(addresses.userId, userId)))
       .limit(1);
 
-    if (!cart || !prof || !addr) {
+    if (!cart || cart.userId !== userId || !prof || !addr?.isDefault) {
       throw new TwiggyError({
         code: ERROR_CODES.CART_CHANGED,
         message: "Cart, profile, or delivery address changed. Please preview your order again.",
@@ -301,7 +275,7 @@ export async function placeOrder(
       });
     }
 
-    const liveItems = await tx
+    const liveItems = group ? await groupLines(tx, group) : await tx
       .select({
         cartItem: cartItems,
         dish: dishes,
@@ -310,7 +284,7 @@ export async function placeOrder(
       .from(cartItems)
       .innerJoin(dishes, eq(cartItems.dishId, dishes.id))
       .innerJoin(restaurants, eq(dishes.restaurantId, restaurants.id))
-      .where(eq(cartItems.cartId, cart.id));
+      .where(eq(cartItems.cartId, cart.id)).for("share");
 
     if (liveItems.length === 0) {
       throw new TwiggyError({
@@ -323,8 +297,20 @@ export async function placeOrder(
     // Revalidate every single item against current DB state
     let canonicalSubtotal = 0;
     let totalItemCount = 0;
+    const snapshot = new Map(rawConf.snapshotItems.map(item => [item.dishId, item]));
     for (const row of liveItems) {
+      const line = snapshot.get(row.dish.id);
+      if (!line || line.quantity !== row.cartItem.quantity || line.unitPrice !== row.dish.price ||
+          line.name !== row.dish.name || line.vegType !== row.dish.vegType ||
+          line.jainFriendly !== row.dish.jainFriendly || line.allergens.join() !== row.dish.allergens.join() ||
+          snapshot.size !== liveItems.length || row.restaurant.city !== addr.city ||
+          row.restaurant.id !== rawConf.restaurantId) {
+        throw new TwiggyError({code: ERROR_CODES.CART_CHANGED, httpStatus: 409,
+          message: "The menu or basket changed. Please review the updated order."});
+      }
       const eligibility = validateDishEligibility({
+        sessionDiet: group ? null : cart.sessionDiet as Diet | null,
+        sessionAllergens: group ? null : cart.sessionAllergens,
         profile: {
           diet: prof.diet as "veg" | "jain" | "eggetarian" | "nonveg",
           allergens: prof.allergens,
@@ -361,20 +347,24 @@ export async function placeOrder(
 
     const canonicalTotal = canonicalSubtotal + DELIVERY_FEE_INR + TAXES_INR;
 
+    if (!group && cart.explicitMaxBudgetInr !== null && canonicalTotal > cart.explicitMaxBudgetInr) {
+      throw new TwiggyError({code: ERROR_CODES.BUDGET_EXCEEDED, message: "Total exceeds the explicit cart limit."});
+    }
+
     // Validate confirmation binding (TTL, versions, total, stage)
     const confValidation = validateConfirmationState({
       now: new Date(),
       confirmation: {
-        userId: rawConf.user_id,
-        cartId: rawConf.cart_id,
-        cartVersion: rawConf.cart_version,
-        profileVersion: rawConf.profile_version,
-        addressId: rawConf.address_id,
-        addressVersion: rawConf.address_version,
-        totalInr: rawConf.total_inr,
-        expiresAt: new Date(rawConf.expires_at),
-        stage: rawConf.stage,
-        requiresHighValueApproval: rawConf.requires_high_value_approval,
+        userId: rawConf.userId,
+        cartId: rawConf.cartId,
+        cartVersion: rawConf.cartVersion,
+        profileVersion: rawConf.profileVersion,
+        addressId: rawConf.addressId,
+        addressVersion: rawConf.addressVersion,
+        totalInr: rawConf.totalInr,
+        expiresAt: new Date(rawConf.expiresAt),
+        stage: rawConf.stage as ConfirmationStage,
+        requiresHighValueApproval: rawConf.requiresHighValueApproval,
       },
       request: {
         userId,
@@ -389,21 +379,14 @@ export async function placeOrder(
 
     if (!confValidation.allowed) {
       const primary = confValidation.rejections[0]!;
-      // Mark expired if TTL elapsed
-      if (primary.code === ERROR_CODES.CONFIRMATION_EXPIRED) {
-        await tx
-          .update(confirmations)
-          .set({ stage: "EXPIRED" })
-          .where(eq(confirmations.id, rawConf.id));
-      }
       throw new TwiggyError({
         code: primary.code,
         message: primary.message,
         httpStatus: primary.code === ERROR_CODES.FORBIDDEN ? 403 : 409,
         details: {
           confirmation_id: rawConf.id,
-          requires_high_value_approval: rawConf.requires_high_value_approval,
-          stage: rawConf.stage,
+          requires_high_value_approval: rawConf.requiresHighValueApproval,
+          stage: rawConf.stage as ConfirmationStage,
         },
       });
     }
@@ -475,24 +458,24 @@ export async function placeOrder(
       .set({ stage: "CONSUMED", consumedAt: now })
       .where(eq(confirmations.id, rawConf.id));
 
-    await tx.delete(cartItems).where(eq(cartItems.cartId, cart.id));
-    await tx
-      .update(carts)
-      .set({
-        restaurantId: null,
-        explicitMaxBudgetInr: null,
-        version: sql`${carts.version} + 1`,
-        updatedAt: now,
-      })
-      .where(eq(carts.id, cart.id));
-
-    return orderId;
+    if (group) {
+      await tx.update(groupOrders).set({
+        status: "ORDERED", placedOrderId: orderId, pendingConfirmationToken: null, updatedAt: now,
+      }).where(eq(groupOrders.id, group.id));
+    } else {
+      await tx.delete(cartItems).where(eq(cartItems.cartId, cart.id));
+      await tx.update(carts).set({
+        restaurantId: null, explicitMaxBudgetInr: null, sessionDiet: null, sessionAllergens: [],
+        version: sql`${carts.version} + 1`, updatedAt: now,
+      }).where(eq(carts.id, cart.id));
+      // Savepoint isolates optional learning from the order commit. Never learn guests' tastes.
+      await tx.transaction(inner => updatePreferencesFromOrder(inner, userId, orderId))
+        .catch(() => console.warn("Preference update skipped after order"));
+    }
+    return { orderId, replay: false };
   });
-
-  // Update learned preference memory (non-blocking)
-  updatePreferencesFromOrder(db, userId, createdOrderId).catch(() => {});
-
-  return buildOrderView(db, createdOrderId);
+  const view = await buildOrderView(db, result.orderId);
+  return result.replay ? { ...view, idempotent_replay: true } : view;
 }
 
 export async function trackOrder(
@@ -531,6 +514,10 @@ export async function cancelOrder(
   orderId: string,
   reason?: string,
 ): Promise<OrderView> {
+  return db.transaction(tx => cancelLocked(tx, userId, orderId, reason));
+}
+
+async function cancelLocked(db: Database, userId: string, orderId: string, reason?: string) {
   const [ord] = await db
     .select()
     .from(orders)
@@ -552,7 +539,7 @@ export async function cancelOrder(
     });
   }
 
-  await syncOrderLifecycle(db, orderId);
+  await advanceLocked(db, orderId);
   const [fresh] = await db
     .select({ status: orders.status })
     .from(orders)

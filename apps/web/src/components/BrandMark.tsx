@@ -1,26 +1,13 @@
 import { Flame, Leaf, ShieldCheck } from "lucide-react";
 
 export function BrandMark({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
-  const dim = size === "lg" ? "h-11 w-11 rounded-2xl" : size === "sm" ? "h-7 w-7 rounded-lg" : "h-9 w-9 rounded-xl";
-  const text = size === "lg" ? "text-2xl" : size === "sm" ? "text-base" : "text-lg";
-
+  const dim = size === "lg" ? 44 : size === "sm" ? 34 : 38;
   return (
-    <div className="flex items-center gap-2.5 select-none">
-      <div
-        className={`${dim} bg-gradient-to-br from-[#EA580C] to-[#C2410C] flex items-center justify-center shadow-sm shadow-orange-900/20`}
-      >
-        <svg viewBox="0 0 24 24" className="h-5 w-5 text-white" fill="none" stroke="currentColor" strokeWidth="2.2">
-          <path d="M4 13a8 8 0 0 1 16 0" strokeLinecap="round" />
-          <path d="M2 13h20" strokeLinecap="round" />
-          <path d="M12 5V3" strokeLinecap="round" />
-          <path d="M7 17h10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2Z" />
-        </svg>
-      </div>
-      <div className="leading-none">
-        <span className={`font-display font-semibold tracking-tight text-[#1C1917] ${text}`}>
-          Twiggy <span className="text-[#EA580C]">Genie</span>
-        </span>
-      </div>
+    <div className="flex items-center gap-2 select-none">
+      <img src="/mark.svg" alt="" width={dim} height={dim} />
+      <span className={`font-display font-bold tracking-tight whitespace-nowrap ${size === "lg" ? "text-2xl" : "text-xl"}`}>
+        Twiggy <span className="text-brand-dark">Genie</span>
+      </span>
     </div>
   );
 }
@@ -37,6 +24,7 @@ export function DietDot({ vegType, jainFriendly }: { vegType: string; jainFriend
 
   return (
     <span className="inline-flex items-center gap-1" title={vegType === "veg" ? (jainFriendly ? "Jain-friendly Vegetarian" : "Vegetarian") : vegType}>
+      <span className="sr-only">{vegType}</span>
       <span className={`inline-flex h-3.5 w-3.5 items-center justify-center rounded-[3px] border ${color}`}>
         <span className={`h-1.5 w-1.5 rounded-full ${fill}`} />
       </span>

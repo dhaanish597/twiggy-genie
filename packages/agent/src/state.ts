@@ -10,6 +10,13 @@ export interface ConversationConstraints {
   sessionAllergens?: string[];
   sessionDiet?: string;
   servings?: number;
+  minPrice?: number;
+  excludedTerms?: string[];
+  excludedIds?: string[];
+  restaurantName?: string;
+  plan?: boolean;
+  dessert?: boolean;
+  sort?: "price_asc" | "eta" | "rating";
   language?: "en" | "hinglish";
 }
 
@@ -18,6 +25,9 @@ export interface ConversationContextState {
   pendingConfirmationId?: string;
   lastRecommendedDishIds?: string[];
   lastOrderId?: string;
+  lastQuantities?: Record<string, number>;
+  highValuePending?: boolean;
+  lastTop?: { price: number; eta: number; cuisine: string; spice: number };
 }
 
 const HINGLISH_MARKERS = [
@@ -70,9 +80,7 @@ export function deriveNextAgentState(params: {
   if (params.orderTracked) return "TRACKING";
   if (params.askedClarification) return "CLARIFYING";
   if (params.hasPendingConfirmation) {
-    return params.requiresHighValueApproval
-      ? "AWAITING_HIGH_VALUE_CONFIRMATION"
-      : "AWAITING_CONFIRMATION";
+    return params.requiresHighValueApproval ? "AWAITING_HIGH_VALUE_CONFIRMATION" : "AWAITING_CONFIRMATION";
   }
   if (params.toolsCalled.includes("preview_order")) return "PREVIEWING";
   if (

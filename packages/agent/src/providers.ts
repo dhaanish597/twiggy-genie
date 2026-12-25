@@ -133,26 +133,27 @@ async function callGemini(params: {
         })),
       },
     ],
+    toolConfig: { functionCallingConfig: { mode: "ANY" } },
     generationConfig: {
       temperature: 0.2,
       maxOutputTokens: 1024,
     },
   };
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(params.model)}:generateContent?key=${encodeURIComponent(params.apiKey)}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(params.model)}:generateContent`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), params.timeoutMs);
 
   try {
     const res = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": params.apiKey },
       body: JSON.stringify(body),
       signal: controller.signal,
     });
     if (!res.ok) {
-      const errText = await res.text().catch(() => "");
-      throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 200)}`);
+      await res.body?.cancel();
+      throw new Error(`Gemini HTTP ${res.status}`);
     }
     const json = (await res.json()) as {
       candidates?: Array<{
@@ -163,7 +164,11 @@ async function callGemini(params: {
           }>;
         };
       }>;
-      usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+      usageMetadata?: {
+        promptTokenCount?: number;
+        candidatesTokenCount?: number;
+        thoughtsTokenCount?: number;
+      };
     };
 
     const parts = json.candidates?.[0]?.content?.parts ?? [];
@@ -184,7 +189,8 @@ async function callGemini(params: {
       text: text.trim(),
       toolCalls,
       inputTokens: json.usageMetadata?.promptTokenCount ?? 0,
-      outputTokens: json.usageMetadata?.candidatesTokenCount ?? 0,
+      outputTokens:
+        (json.usageMetadata?.candidatesTokenCount ?? 0) + (json.usageMetadata?.thoughtsTokenCount ?? 0),
       provider: "gemini",
       model: params.model,
     };
@@ -203,9 +209,7 @@ async function callOpenAiCompatible(params: {
   tools: ToolDefinition[];
   timeoutMs: number;
 }): Promise<LlmStepResult> {
-  const oaMessages: Array<Record<string, unknown>> = [
-    { role: "system", content: params.systemPrompt },
-  ];
+  const oaMessages: Array<Record<string, unknown>> = [{ role: "system", content: params.systemPrompt }];
 
   for (const msg of params.messages) {
     if (msg.role === "user") {
@@ -251,14 +255,15 @@ async function callOpenAiCompatible(params: {
             parameters: t.parameters,
           },
         })),
+        tool_choice: "required",
         temperature: 0.2,
       }),
       signal: controller.signal,
     });
 
     if (!res.ok) {
-      const errText = await res.text().catch(() => "");
-      throw new Error(`${params.providerLabel} HTTP ${res.status}: ${errText.slice(0, 200)}`);
+      await res.body?.cancel();
+      throw new Error(`${params.providerLabel} HTTP ${res.status}`);
     }
 
     const json = (await res.json()) as {

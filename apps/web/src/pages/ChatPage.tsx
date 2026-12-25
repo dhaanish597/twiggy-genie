@@ -3,23 +3,26 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Cpu,
-  Send,
+  ArrowUp, MapPin, SlidersHorizontal, Volume2, Flame, Users, Timer,
+
   ShieldCheck,
   Sparkles,
   Wrench,
   XCircle,
 } from "lucide-react";
 import { motion } from "motion/react";
-import type { FilterSummary, OrderPreview, OrderView, ProfileResponse, SafeDish, ToolTrace } from "../lib/types";
+import type { ChatConstraints, FilterSummary, OrderPreview, OrderView, ProfileResponse, SafeDish, ToolTrace } from "../lib/types";
 import { formatAllergen, formatDiet, getStoredToken } from "../lib/api";
 import { RecommendationCard } from "../components/RecommendationCard";
-import { VoiceControl } from "../components/VoiceControl";
+import { MealPicks } from "../components/MealPicks";
+import { VoiceControl, useVoice } from "../components/VoiceControl";
 
 export interface ChatBubble {
   id: string;
   role: "user" | "assistant";
   content: string;
+  activeConstraints?: ChatConstraints;
+  recommendedQuantities?: Record<string, number>;
   mode?: string;
   recommendedDishes?: SafeDish[];
   filterSummary?: FilterSummary | null;
@@ -31,10 +34,9 @@ export interface ChatBubble {
 }
 
 const SUGGESTIONS = [
-  "Order something spicy under ₹300 that arrives in 30 minutes, no peanuts",
-  "Bhai kuch veg mangwa do 250 ke andar, peanuts nahi chahiye",
-  "Light Jain lunch options",
-  "Dessert under ₹150",
+  {icon: Flame, text: "Bhai spicy veg ₹300 ke andar"},
+  {icon: Timer, text: "Ready in 30 minutes"},
+  {icon: Users, text: "Plan dinner for four under ₹1,000"},
 ];
 
 function renderBoldText(text: string) {
@@ -61,37 +63,49 @@ export function ChatPage({
   onCartUpdated,
   onOpenPreview,
   onTrackOrder,
-  llmConfigured,
+  llmConfigured, onEditPreferences, onDiscover,
 }: {
   profile: ProfileResponse | null;
   conversationId: string | null;
   messages: ChatBubble[];
   setMessages: React.Dispatch<React.SetStateAction<ChatBubble[]>>;
   onConversationCreated: (id: string) => void;
-  onAddToCart: (dish: SafeDish) => void;
+  onAddToCart: (dish: SafeDish, rules?: ChatConstraints, quantity?: number) => void;
   addingDishId: string | null;
   onCartUpdated: () => void;
   onOpenPreview: (preview: OrderPreview) => void;
   onTrackOrder: (order: OrderView) => void;
   llmConfigured: boolean;
+  onEditPreferences: () => void;
+  onDiscover: () => void;
 }) {
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [liveStatus, setLiveStatus] = useState<string | null>(null);
   const [expandedTraceId, setExpandedTraceId] = useState<string | null>(null);
-  const [speakEnabled, setSpeakEnabled] = useState(false);
+  const voice = useVoice(input, setInput);
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    const stream = bottomRef.current?.parentElement;
+    if (!stream || !messages.length) return;
+    const recent = stream.querySelector<HTMLElement>("[data-recent]");
+    if (recent) stream.scrollTop += recent.getBoundingClientRect().top - stream.getBoundingClientRect().top - 16;
+    else stream.scrollTop = stream.scrollHeight;
   }, [messages, liveStatus]);
 
   const sendMessage = async (textToSend?: string) => {
     const content = (textToSend ?? input).trim();
-    if (!content || streaming) return;
+    if (!content || streaming || voice.listening) return;
+    voice.silence();
+    const controller = new AbortController();
+    request.current = controller;
+    let complete = false;
     setInput("");
     setStreaming(true);
-    setLiveStatus("Connecting to Genie via MCP...");
+    setLiveStatus("Checking your request…");
 
     const userMsg: ChatBubble = { id: `u_${Date.now()}`, role: "user", content };
     setMessages((prev) => [...prev, userMsg]);
@@ -105,6 +119,7 @@ export function ChatPage({
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         credentials: "include",
+        signal: controller.signal,
         body: JSON.stringify({
           conversation_id: conversationId ?? undefined,
           message: content,
@@ -140,11 +155,15 @@ export function ChatPage({
             continue;
           }
 
-          if (evtName === "tool_start") {
+          if (controller.signal.aborted) return;
+          if (evtName === "delta" && typeof data.text === "string") {
+            setLiveStatus(data.text);
+          } else if (evtName === "tool_start") {
             setLiveStatus(String(data.label ?? data.toolName ?? "Running tool..."));
           } else if (evtName === "tool_end" && data.trace) {
             liveTraces = [...liveTraces, data.trace as ToolTrace];
           } else if (evtName === "result") {
+            complete = true;
             if (typeof data.conversation_id === "string" && !conversationId) {
               onConversationCreated(data.conversation_id);
             }
@@ -153,11 +172,13 @@ export function ChatPage({
               id: `a_${Date.now()}`,
               role: "assistant",
               content: replyText,
+              recommendedQuantities: data.recommendedQuantities as Record<string,number> | undefined,
               mode: String(data.mode ?? ""),
+              activeConstraints: ((data.nextContext as {activeConstraints?: ChatConstraints})?.activeConstraints ?? data.activeConstraints) as ChatConstraints | undefined,
               recommendedDishes: (data.recommendedDishes as SafeDish[]) ?? [],
               filterSummary: (data.filterSummary as FilterSummary | null) ?? null,
               preview: (data.preview as OrderPreview | null) ?? null,
-              placedOrder: (data.placedOrder as OrderView | null) ?? null,
+              placedOrder: ((data.placedOrder ?? data.trackedOrder) as OrderView | null) ?? null,
               quickReplies: (data.quickReplies as string[]) ?? [],
               traces: (data.traces as ToolTrace[]) ?? liveTraces,
               latencyMs: (data.metrics as { latencyMs?: number } | undefined)?.latencyMs,
@@ -165,16 +186,9 @@ export function ChatPage({
             setMessages((prev) => [...prev, bubble]);
             onCartUpdated();
 
-            if (speakEnabled && "speechSynthesis" in window && replyText) {
-              try {
-                const utter = new SpeechSynthesisUtterance(replyText.replace(/\*\*/g, ""));
-                utter.lang = "en-IN";
-                window.speechSynthesis.speak(utter);
-              } catch {
-                // ignore speech errors
-              }
-            }
+            if (voice.enabled && replyText) voice.speak(replyText);
           } else if (evtName === "error") {
+            complete = true;
             setMessages((prev) => [
               ...prev,
               {
@@ -186,7 +200,9 @@ export function ChatPage({
           }
         }
       }
+      if (!complete) throw new Error("The connection closed. Check your cart and orders before retrying.");
     } catch (err) {
+      if (controller.signal.aborted) return;
       setMessages((prev) => [
         ...prev,
         {
@@ -201,78 +217,77 @@ export function ChatPage({
     }
   };
 
+  const composer = (
+    <form onSubmit={e => {e.preventDefault(); void sendMessage();}}
+      className="mx-auto max-w-4xl rounded-[22px] border border-stone-300 bg-white p-3 shadow-[0_6px_28px_#4f31090b] transition focus-within:border-orange-600 focus-within:ring-2 focus-within:ring-orange-100">
+      <textarea rows={2} value={input} maxLength={1800} readOnly={voice.listening}
+        aria-label="Ask Genie in English or Hinglish"
+        onChange={e => setInput(e.target.value)}
+        onKeyDown={e => {
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            void sendMessage();
+          }
+        }}
+        placeholder="Ask Genie in English or Hinglish..."
+        className="block w-full resize-none rounded-lg px-2 py-1 text-base placeholder:text-stone-500"/>
+      <div className="mt-1 flex items-center justify-between gap-1">
+        <VoiceControl voice={voice} busy={streaming}/>
+        <button type="submit" disabled={streaming || voice.listening || !input.trim()} aria-label="Send message"
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-dark text-white transition hover:bg-orange-900 disabled:bg-stone-200 disabled:text-stone-600">
+          <ArrowUp size={22}/>
+        </button>
+      </div>
+      {(voice.notice || voice.listening) && <p role="status" className="px-2 pt-2 text-xs text-stone-700">
+        {voice.listening ? "Listening… Review your words before sending." : voice.notice}
+      </p>}
+    </form>
+  );
+
   return (
     <div className="flex h-full flex-col">
-      {/* Subtle status banner */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7DFD1] bg-white/80 px-4 sm:px-6 py-2.5 backdrop-blur-xs">
-        <div className="flex items-center gap-2 text-xs text-stone-600">
-          <ShieldCheck className="h-4 w-4 text-emerald-600" />
-          <span>
-            {profile ? (
-              <>
-                <strong className="text-[#1C1917]">{formatDiet(profile.profile.diet)}</strong>
-                {profile.profile.allergens.length > 0 && (
-                  <> · Avoid {profile.profile.allergens.map(formatAllergen).join(", ")}</>
-                )}
-                {" · "}
-                {profile.profile.city}
-                {profile.profile.defaultBudgetInr ? ` · ₹${profile.profile.defaultBudgetInr} budget` : ""}
-              </>
-            ) : (
-              "Loading safety profile..."
-            )}
-          </span>
-        </div>
-        <span
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold border ${
-            llmConfigured
-              ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-              : "bg-amber-50 border-amber-200 text-amber-800"
-          }`}
-        >
-          <Cpu className="h-3 w-3" />
-          {llmConfigured ? "Live LLM + MCP" : "Offline Deterministic Parser + MCP"}
-        </span>
-      </div>
+      <header className="flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-sand bg-white px-4 sm:min-h-16 sm:px-7">
+        <button onClick={onEditPreferences} className="inline-flex min-h-10 shrink-0 items-center gap-1.5 text-sm font-bold">
+          <MapPin size={17} className="text-brand-dark" />{profile?.profile.city ?? "Location"}<ChevronDown size={14}/>
+        </button>
+        {profile && <button onClick={onEditPreferences} aria-label="Edit food preferences"
+          className="inline-flex min-h-10 min-w-0 items-center gap-2 text-xs font-semibold text-emerald-800">
+          <ShieldCheck size={16} className="shrink-0"/>
+          <span className="truncate">{formatDiet(profile.profile.diet)}
+            {profile.profile.allergens.length ? " · Avoid " + profile.profile.allergens.map(formatAllergen).join(", ") : ""}
+            {profile.profile.defaultBudgetInr ? " · ₹" + profile.profile.defaultBudgetInr : ""}</span>
+          <SlidersHorizontal size={15} className="shrink-0"/>
+        </button>}
+      </header>
 
-      {/* Message stream */}
-      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 space-y-6">
+      <div className="flex-1 space-y-6 overflow-y-auto px-4 py-5 sm:px-7 sm:py-7">
         {messages.length === 0 ? (
-          <div className="mx-auto max-w-xl py-8 sm:py-14 text-center space-y-6">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF7ED] border border-orange-200">
-              <Sparkles className="h-7 w-7 text-[#EA580C]" />
-            </div>
-            <div>
-              <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#1C1917]">
-                What are you craving today?
-              </h2>
-              <p className="mt-2 text-sm text-stone-500">
-                Ask in English or Hinglish. Every action goes through the authenticated MCP server with strict
-                dietary, allergen, budget, and confirmation checks.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left">
-              {SUGGESTIONS.map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  onClick={() => sendMessage(prompt)}
-                  className="rounded-2xl border border-[#E7DFD1] bg-white p-3.5 text-xs font-medium text-stone-700 shadow-xs hover:border-[#EA580C] hover:text-[#C2410C] transition"
-                >
-                  “{prompt}”
+          <div className="mx-auto max-w-4xl pb-4 sm:pt-4">
+            <p className="mb-2 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.12em] text-brand-dark">
+              <Sparkles size={16}/> {llmConfigured ? "Ask Genie" : "Genie · Guided mode"}
+            </p>
+            <h1 className="mb-5 font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">What are you craving today?</h1>
+            {composer}
+            <div className="mt-4 flex flex-wrap gap-2">
+              {SUGGESTIONS.map(({text,icon:Icon}) => (
+                <button key={text} type="button" onClick={() => sendMessage(text)} disabled={voice.listening}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-full border border-sand bg-white px-3 text-left text-xs font-semibold hover:border-orange-400 hover:text-brand-dark">
+                  <Icon size={15} className="shrink-0 text-brand-dark"/>{text}
                 </button>
               ))}
             </div>
+            {profile && <MealPicks profile={profile} onAdd={onAddToCart} adding={addingDishId} onDiscover={onDiscover}/>}
           </div>
         ) : (
-          messages.map((msg) => (
+          messages.map((msg, index) => (
             <motion.div
               key={msg.id}
+              data-recent={index === messages.length - 1 && !streaming ? "" : undefined}
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+              className={`mx-auto max-w-4xl flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
             >
-              <div className={`max-w-[92%] sm:max-w-[82%] space-y-3 ${msg.role === "user" ? "items-end" : "items-start"}`}>
+              <div className={`min-w-0 max-w-full space-y-3 wrap-anywhere ${msg.role === "user" ? "items-end" : "items-start"}`}>
                 <div
                   className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                     msg.role === "user"
@@ -283,24 +298,33 @@ export function ChatPage({
                   {msg.role === "user" ? msg.content : renderBoldText(msg.content)}
                 </div>
 
+                {msg.role === "assistant" && <button aria-label="Replay response" disabled={voice.listening} onClick={() => voice.speak(msg.content)}
+                  className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-brand-dark">
+                  <Volume2 size={15}/> Listen
+                </button>}
+
                 {/* Explainable recommendation cards */}
                 {msg.recommendedDishes && msg.recommendedDishes.length > 0 && (
                   <div className="grid grid-cols-1 md:grid-cols-2 items-start gap-3 w-full">
-                    {msg.recommendedDishes.map((dish) => (
+                    {msg.recommendedDishes.map((dish) => {
+                      const portions = msg.recommendedQuantities?.[dish.id] ?? (msg.activeConstraints?.plan ? 1 : msg.activeConstraints?.servings ?? 1);
+                      return (
                       <RecommendationCard
                         key={dish.id}
                         dish={dish}
+                        portions={portions}
                         filterSummary={msg.filterSummary}
-                        onAddToCart={onAddToCart}
-                        addingDishId={addingDishId}
+                        onAddToCart={(d) => onAddToCart(d, messages.at(-1)?.activeConstraints ?? msg.activeConstraints, portions)}
+                        onDouble={() => onAddToCart(dish, messages.at(-1)?.activeConstraints ?? msg.activeConstraints, 2)}
+                        addingDishId={streaming ? "busy" : addingDishId}
                         onQuickAction={(q) => sendMessage(q)}
                       />
-                    ))}
+                    )})}
                   </div>
                 )}
 
                 {/* Action buttons for preview / tracking */}
-                {msg.preview && (
+                {index === messages.length - 1 && msg.preview && (
                   <button
                     type="button"
                     onClick={() => onOpenPreview(msg.preview!)}
@@ -321,13 +345,13 @@ export function ChatPage({
                 )}
 
                 {/* Quick replies */}
-                {msg.quickReplies && msg.quickReplies.length > 0 && (
+                {index === messages.length - 1 && msg.quickReplies && msg.quickReplies.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {msg.quickReplies.map((qr) => (
                       <button
                         key={qr}
                         type="button"
-                        disabled={streaming}
+                        disabled={streaming || voice.listening}
                         onClick={() => sendMessage(qr)}
                         className="rounded-full border border-[#E7DFD1] bg-[#FAF8F4] px-3 py-1 text-xs font-medium text-stone-700 hover:border-[#EA580C] hover:text-[#C2410C] transition"
                       >
@@ -365,10 +389,10 @@ export function ChatPage({
                                 )}
                                 <span className="font-semibold text-stone-800">{t.toolName}</span>
                               </div>
-                              <div className="mt-0.5 text-stone-500 truncate max-w-[340px]">
+                              <div className="mt-0.5 text-stone-500 whitespace-pre-wrap wrap-anywhere">
                                 in: {JSON.stringify(t.input)}
                               </div>
-                              <div className="text-stone-600 truncate max-w-[340px]">
+                              <div className="text-stone-600 whitespace-pre-wrap wrap-anywhere">
                                 out: {JSON.stringify(t.outputSummary)}
                               </div>
                             </div>
@@ -385,7 +409,7 @@ export function ChatPage({
         )}
 
         {liveStatus && (
-          <div className="flex items-center gap-2 text-xs text-stone-500">
+          <div role="status" className="mx-auto flex max-w-4xl items-center gap-2 text-xs text-stone-500">
             <span className="h-2 w-2 rounded-full bg-[#EA580C] animate-pulse" />
             <span>{liveStatus}</span>
           </div>
@@ -393,37 +417,7 @@ export function ChatPage({
         <div ref={bottomRef} />
       </div>
 
-      {/* Sticky Composer */}
-      <div className="border-t border-[#E7DFD1] bg-white p-3 sm:p-4">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            sendMessage();
-          }}
-          className="mx-auto flex max-w-4xl items-center gap-2 rounded-2xl border border-[#E7DFD1] bg-[#FAF8F4] px-2 py-1.5 focus-within:border-[#EA580C] focus-within:ring-2 focus-within:ring-orange-100 transition"
-        >
-          <VoiceControl
-            onTranscript={(t) => setInput((prev) => (prev ? `${prev} ${t}` : t))}
-            speakEnabled={speakEnabled}
-            onToggleSpeak={() => setSpeakEnabled((v) => !v)}
-          />
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask Genie in English or Hinglish..."
-            className="flex-1 bg-transparent py-2 px-1 text-sm text-[#1C1917] placeholder:text-stone-400 outline-none"
-          />
-          <button
-            type="submit"
-            disabled={streaming || !input.trim()}
-            aria-label="Send message"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EA580C] text-white transition hover:bg-[#C2410C] disabled:opacity-40"
-          >
-            <Send className="h-4 w-4" />
-          </button>
-        </form>
-      </div>
+      {messages.length > 0 && <div className="shrink-0 bg-ivory px-3 pb-3 sm:px-7 sm:pb-5">{composer}</div>}
     </div>
   );
 }

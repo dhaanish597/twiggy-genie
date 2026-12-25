@@ -1,3 +1,4 @@
+import { serialized } from "./transactions.js";
 import crypto from "node:crypto";
 import {
   DEFAULT_CONFIRMATION_TTL_SECONDS,
@@ -7,22 +8,23 @@ import {
   TAXES_INR,
   TwiggyError,
   calculateEta,
-  normalizeDiet,
+
   type ConfirmationStage,
-  type Diet,
+
   type DishVegType,
 } from "@twiggy/shared";
 import { evaluateBudget, validateDishEligibility } from "@twiggy/policies";
 import {
   and,
-  cartItems,
+  cartItems, carts, groupOrders,
   confirmations,
   dishes,
   eq,
   restaurants,
   type Database,
 } from "@twiggy/database";
-import { getOrCreateCart } from "./cart.js";
+import { groupLines, lockHostGroup } from "./groupLines.js";
+import { cartRestrictions, getOrCreateCart } from "./cart.js";
 import { getUserContext, invalidateUserPendingConfirmations } from "./profiles.js";
 
 function generateConfirmationId(): string {
@@ -60,10 +62,12 @@ export interface OrderPreviewResult {
   next_step: string;
 }
 
-export async function previewOrder(
+export const previewOrder = serialized(async function previewOrder(
   db: Database,
   userId: string,
   input?: {
+    groupInvite?: string;
+    address_id?: string;
     max_budget_inr?: number;
     session_allergens?: string[];
     session_diet?: string;
@@ -74,7 +78,12 @@ export async function previewOrder(
   const ctx = await getUserContext(db, userId);
   const cart = await getOrCreateCart(db, userId);
 
-  const rows = await db
+  if (input?.address_id !== undefined && input.address_id !== ctx.address.id) {
+    throw new TwiggyError({code: ERROR_CODES.ADDRESS_CHANGED, message: "Select the delivery address as default before preview."});
+  }
+  const group = input?.groupInvite ? await lockHostGroup(db, userId, input.groupInvite) : null;
+  const limits = group ? undefined : cartRestrictions(cart, input);
+  const rows = group ? await groupLines(db, group) : await db
     .select({
       cartItem: cartItems,
       dish: dishes,
@@ -90,7 +99,7 @@ export async function previewOrder(
     .from(cartItems)
     .innerJoin(dishes, eq(cartItems.dishId, dishes.id))
     .innerJoin(restaurants, eq(dishes.restaurantId, restaurants.id))
-    .where(eq(cartItems.cartId, cart.id));
+    .where(eq(cartItems.cartId, cart.id)).for("share");
 
   if (rows.length === 0) {
     throw new TwiggyError({
@@ -101,13 +110,8 @@ export async function previewOrder(
   }
 
   const rest = rows[0]!.restaurant;
-  let sessionDiet: Diet | null = null;
-  if (input?.session_diet) {
-    try {
-      sessionDiet = normalizeDiet(input.session_diet);
-    } catch {
-      sessionDiet = null;
-    }
+  if (rest.city !== ctx.address.city || rows.some(row => row.restaurant.id !== rest.id)) {
+    throw new TwiggyError({code: ERROR_CODES.ADDRESS_CHANGED, message: "Restaurant unavailable at this delivery address."});
   }
 
   // Revalidate every item against current profile, allergens, and restaurant open status
@@ -134,8 +138,7 @@ export async function previewOrder(
         name: row.restaurant.name,
         isOpen: row.restaurant.isOpen,
       },
-      sessionDiet,
-      sessionAllergens: input?.session_allergens,
+      ...limits,
     });
 
     if (!decision.allowed) {
@@ -165,13 +168,12 @@ export async function previewOrder(
   }
 
   const totalInr = subtotalInr + DELIVERY_FEE_INR + TAXES_INR;
-  const threshold =
-    input?.high_value_threshold_inr ??
-    Number.parseInt(process.env.HIGH_VALUE_THRESHOLD_INR ?? String(DEFAULT_HIGH_VALUE_THRESHOLD_INR), 10);
+  const threshold = Math.min(DEFAULT_HIGH_VALUE_THRESHOLD_INR,
+    input?.high_value_threshold_inr ?? (Number(process.env.HIGH_VALUE_THRESHOLD_INR) || DEFAULT_HIGH_VALUE_THRESHOLD_INR));
 
   const budgetEval = evaluateBudget({
     totalInr,
-    explicitMaxInr: input?.max_budget_inr ?? cart.explicitMaxBudgetInr ?? null,
+    explicitMaxInr: limits?.explicitMaxBudgetInr,
     defaultBudgetInr: ctx.profile.defaultBudgetInr,
     highValueThresholdInr: threshold,
   });
@@ -204,7 +206,13 @@ export async function previewOrder(
     ? "PENDING"
     : "READY_FOR_ORDER";
 
+  if (group) {
+    await db.update(groupOrders).set({pendingConfirmationToken: confirmationId}).where(eq(groupOrders.id, group.id));
+  } else if (limits) {
+    await db.update(carts).set(limits).where(eq(carts.id, cart.id));
+  }
   await db.insert(confirmations).values({
+    groupId: group?.id,
     id: confirmationId,
     userId,
     cartId: cart.id,
@@ -264,17 +272,17 @@ export async function previewOrder(
     requires_default_budget_ack: budgetEval.exceedsDefaultBudget,
     warnings: budgetEval.warnings,
     next_step: budgetEval.requiresHighValueConfirmation
-      ? `This order is above ₹${threshold} (₹${totalInr}). First acknowledge the high-value amount, then confirm placement with confirmation_id "${confirmationId}".`
+      ? `This order is above ₹${threshold} (₹${totalInr}). Call acknowledge_high_value twice after separate approvals, then confirm placement with confirmation_id "${confirmationId}".`
       : `Present this preview to the user and call place_order with confirmation_id "${confirmationId}" only after explicit user confirmation.`,
   };
-}
+});
 
 /**
  * Advances a high-value confirmation through explicit two-stage approval:
  * PENDING -> FIRST_APPROVED -> READY_FOR_ORDER.
  * Normal orders (<= threshold) already start in READY_FOR_ORDER and still require explicit place_order after preview.
  */
-export async function acknowledgeHighValueConfirmation(
+export const acknowledgeHighValueConfirmation = serialized(async function acknowledgeHighValueConfirmation(
   db: Database,
   userId: string,
   confirmationId: string,
@@ -364,4 +372,4 @@ export async function acknowledgeHighValueConfirmation(
     ready_to_place: true,
     message: `Confirmation is already ready to place for ₹${conf.totalInr}.`,
   };
-}
+});

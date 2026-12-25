@@ -10,7 +10,7 @@ export default defineConfig({
     headless: true,
   },
   webServer: {
-    command: "PORT=3011 DATABASE_URL=postgresql://dhaanish@localhost:5432/twiggy_genie_dev ORDER_STEP_INTERVAL_MS=5000 node apps/server/dist/index.js",
+    command: "PORT=3011 ORDER_STEP_INTERVAL_MS=5000 node apps/server/dist/index.js",
     url: "http://127.0.0.1:3011/health",
     reuseExistingServer: false,
     timeout: 20_000,

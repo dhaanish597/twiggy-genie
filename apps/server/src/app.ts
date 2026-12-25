@@ -1,3 +1,4 @@
+import { trustedOrigins, production } from "./config.js";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -43,6 +44,9 @@ import {
   addToCart,
   cancelOrder,
   checkoutGroupOrder,
+  closeGroupOrder,
+  groupMenu,
+  previewGroupOrder,
   clearCart,
   createApiToken,
   createEvalUserWithToken,
@@ -77,8 +81,13 @@ import { logger } from "./logger.js";
 
 // Simple sliding-window in-memory rate limiter for /api/eval/token (generous for automated judging)
 const evalRateBuckets = new Map<string, number[]>();
-function checkEvalRateLimit(ip: string): boolean {
-  const maxPerMin = Number.parseInt(process.env.EVAL_TOKEN_RATE_LIMIT_PER_MIN ?? "120", 10);
+setInterval(() => {
+  for (const [key, hits] of evalRateBuckets) {
+    if ((hits.at(-1) ?? 0) < Date.now() - 60000) evalRateBuckets.delete(key);
+  }
+}, 60000).unref();
+
+function checkEvalRateLimit(ip: string, maxPerMin = Number(process.env.EVAL_TOKEN_RATE_LIMIT_PER_MIN) || 120): boolean {
   const now = Date.now();
   const windowStart = now - 60_000;
   const arr = (evalRateBuckets.get(ip) ?? []).filter((ts) => ts > windowStart);
@@ -99,7 +108,21 @@ export function createApp(options: CreateAppOptions): Express {
   const auth = createAuth();
   const { requireAuth, requireMcpBearer } = createAuthMiddleware(db, auth);
 
-  app.set("trust proxy", 1);
+  app.disable("x-powered-by");
+  app.set("trust proxy", production ? 1 : false);
+  app.use((req, res, next) => {
+    res.set("X-Content-Type-Options", "nosniff");
+    res.set("Referrer-Policy", "no-referrer");
+    res.set("X-Frame-Options", "DENY");
+    if (req.path.startsWith("/api") || req.path === "/mcp") {
+      res.set("Cache-Control", "no-store");
+      const source = req.get("origin");
+      if (source && !trustedOrigins.includes(source) && !(req.path === "/mcp" && /^https?:\/\/(localhost|127\.0\.0\.1):6274$/.test(source))) {
+        return res.status(403).json({error:{code:"FORBIDDEN",message:"Untrusted origin."}});
+      }
+    }
+    next();
+  });
 
   // Request ID & structured request logging (tokens redacted via Pino)
   app.use((req: AuthenticatedRequest, res: Response, next: NextFunction) => {
@@ -112,7 +135,7 @@ export function createApp(options: CreateAppOptions): Express {
       logger.info({
         reqId,
         method: req.method,
-        path: req.path,
+        path: req.path.startsWith("/api/groups/") ? "/api/groups/:code" : req.path,
         status: res.statusCode,
         durationMs: Date.now() - start,
       });
@@ -122,7 +145,7 @@ export function createApp(options: CreateAppOptions): Express {
 
   app.use(
     cors({
-      origin: true,
+      origin: [...trustedOrigins, "http://localhost:6274", "http://127.0.0.1:6274"],
       credentials: true,
       exposedHeaders: ["Mcp-Session-Id", "x-request-id"],
     }),
@@ -152,7 +175,7 @@ export function createApp(options: CreateAppOptions): Express {
         timestamp: new Date().toISOString(),
       });
     } catch (err) {
-      logger.error({ err }, "Health check DB failure");
+      logger.error({}, "Health check DB failure");
       res.status(503).json({ status: "error", database: "unreachable" });
     }
   });
@@ -209,6 +232,7 @@ export function createApp(options: CreateAppOptions): Express {
   // ============================================================
   app.post("/api/demo/start", async (req: Request, res: Response, next: NextFunction) => {
     try {
+      if (!checkEvalRateLimit("demo:" + req.ip, 30)) return res.status(429).json({ error: {code: "RATE_LIMITED", message: "Try again in one minute."} });
       const cityParsed = flexibleCitySchema.safeParse(req.body?.city ?? "Bengaluru");
       const dietParsed = flexibleDietSchema.safeParse(req.body?.diet ?? "veg");
       const allergens = normalizeAllergenList(Array.isArray(req.body?.allergens) ? req.body.allergens : []);
@@ -243,6 +267,11 @@ export function createApp(options: CreateAppOptions): Express {
       ? req.headers["x-conversation-id"]
       : null;
 
+    if (convId) {
+      const [owned] = await db.select({id: conversations.id}).from(conversations)
+        .where(and(eq(conversations.id, convId), eq(conversations.userId, userId))).limit(1);
+      if (!owned) return res.status(403).json({jsonrpc:"2.0", id:null, error:{ code:-32001, message:"Invalid conversation" }});
+    }
     const server = createTwiggyMcpServer({ db, userId, conversationId: convId });
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
@@ -257,7 +286,7 @@ export function createApp(options: CreateAppOptions): Express {
       await server.connect(transport);
       await transport.handleRequest(req, res, req.body);
     } catch (err) {
-      logger.error({ err, reqId: req.requestId }, "MCP transport error");
+      logger.error({ errorType: err instanceof Error ? err.name : "Unknown", reqId: req.requestId }, "MCP transport error");
       if (!res.headersSent) {
         res.status(500).json({
           jsonrpc: "2.0",
@@ -691,9 +720,13 @@ export function createApp(options: CreateAppOptions): Express {
   });
 
   app.post("/api/chat/stream", requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    if (!checkEvalRateLimit("chat:" + req.ip, 40)) {
+      res.status(429).json({error:{code:"RATE_LIMITED",message:"Try again in one minute."}});
+      return;
+    }
     const schema = z.object({
       conversation_id: z.string().optional(),
-      message: z.string().min(1).max(1000),
+      message: z.string().min(1).max(1800),
       allow_deterministic_fallback: z.boolean().optional(),
     });
     const parsed = schema.safeParse(req.body);
@@ -739,7 +772,8 @@ export function createApp(options: CreateAppOptions): Express {
         .select()
         .from(messages)
         .where(eq(messages.conversationId, convRecord.id))
-        .orderBy(messages.createdAt);
+        .orderBy(desc(messages.createdAt)).limit(16);
+      historyRows.reverse();
 
       await db.insert(messages).values({
         id: generateId("msg"),
@@ -792,6 +826,8 @@ export function createApp(options: CreateAppOptions): Express {
           mode: result.mode,
           provider: result.provider,
           model: result.model,
+          activeConstraints: result.nextContext.activeConstraints,
+          recommendedQuantities: result.recommendedQuantities,
           recommendedDishes: result.recommendedDishes,
           filterSummary: result.filterSummary,
           preview: result.preview,
@@ -815,11 +851,12 @@ export function createApp(options: CreateAppOptions): Express {
       sendEvent("result", {
         conversation_id: convRecord.id,
         ...result,
+        activeConstraints: result.nextContext.activeConstraints,
       });
       res.end();
     } catch (err) {
-      logger.error({ err, reqId: req.requestId }, "Chat stream error");
-      const msg = err instanceof Error ? err.message : "Failed to process message.";
+      logger.error({ errorType: err instanceof Error ? err.name : "Unknown", reqId: req.requestId }, "Chat stream error");
+      const msg = "Could not complete this turn. Check the cart before retrying.";
       sendEvent("error", { message: msg });
       res.end();
     }
@@ -850,15 +887,15 @@ export function createApp(options: CreateAppOptions): Express {
     }
   });
 
-  app.get("/api/groups/:code", async (req: Request, res: Response, next: NextFunction) => {
+  app.get("/api/groups/:code", requireAuth, async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      res.json(await getGroupOrderByInvite(db, String(req.params.code)));
+      res.json(await getGroupOrderByInvite(db, String(req.params.code), req.authUser!.userId));
     } catch (err) {
       next(err);
     }
   });
 
-  app.post("/api/groups/:code/join", async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  app.post("/api/groups/:code/join", requireAuth, async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const schema = z.object({
         display_name: z.string().min(1).max(50),
@@ -870,6 +907,7 @@ export function createApp(options: CreateAppOptions): Express {
         throw new TwiggyError({ code: ERROR_CODES.VALIDATION_ERROR, message: "Invalid participant details.", httpStatus: 400 });
       }
       const result = await joinGroupOrder(db, String(req.params.code), {
+        userId: req.authUser!.userId,
         displayName: parsed.data.display_name,
         diet: parsed.data.diet,
         allergens: parsed.data.allergens,
@@ -880,18 +918,19 @@ export function createApp(options: CreateAppOptions): Express {
     }
   });
 
-  app.post("/api/groups/:code/items", async (req: Request, res: Response, next: NextFunction) => {
+  app.post("/api/groups/:code/items", requireAuth, async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const schema = z.object({
         participant_id: z.string().min(1),
         dish_id: z.string().min(1),
-        quantity: z.number().int().min(1).max(20).default(1),
+        quantity: z.number().int().min(0).max(20).default(1),
       });
       const parsed = schema.safeParse(req.body);
       if (!parsed.success) {
         throw new TwiggyError({ code: ERROR_CODES.VALIDATION_ERROR, message: "Invalid group item.", httpStatus: 400 });
       }
       const updated = await addGroupCartItem(db, String(req.params.code), {
+        userId: req.authUser!.userId,
         participantId: parsed.data.participant_id,
         dishId: parsed.data.dish_id,
         quantity: parsed.data.quantity,
@@ -902,9 +941,23 @@ export function createApp(options: CreateAppOptions): Express {
     }
   });
 
+  app.get("/api/groups/:code/menu", requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    res.json(await groupMenu(db, String(req.params.code), req.authUser!.userId));
+  });
+
+  app.post("/api/groups/:code/close", requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    res.json(await closeGroupOrder(db, req.authUser!.userId, String(req.params.code)));
+  });
+
+  app.post("/api/groups/:code/preview", requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    res.json(await previewGroupOrder(db, req.authUser!.userId, String(req.params.code)));
+  });
+
   app.post("/api/groups/:code/checkout", requireAuth, async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      const placed = await checkoutGroupOrder(db, req.authUser!.userId, String(req.params.code));
+      const parsed = confirmStepInputSchema.safeParse(req.body);
+      if (!parsed.success) throw new TwiggyError({code: ERROR_CODES.CONFIRMATION_REQUIRED, message: "Preview the group order before confirming."});
+      const placed = await checkoutGroupOrder(db, req.authUser!.userId, String(req.params.code), parsed.data.confirmation_id);
       res.status(201).json(placed);
     } catch (err) {
       next(err);
@@ -978,10 +1031,13 @@ export function createApp(options: CreateAppOptions): Express {
 
   // Centralized error handler (clean structured JSON, zero secret leaks)
   app.use((err: unknown, req: AuthenticatedRequest, res: Response, _next: NextFunction) => {
+    if (err instanceof z.ZodError || err instanceof SyntaxError) {
+      return res.status(400).json({error:{code:"VALIDATION_ERROR", message:"Invalid request fields."}});
+    }
     if (err instanceof TwiggyError) {
       return res.status(err.httpStatus).json(err.toPublicJson());
     }
-    logger.error({ err, reqId: req.requestId, path: req.path }, "Unhandled server error");
+    logger.error({ errorType: err instanceof Error ? err.name : "Unknown", reqId: req.requestId, path: req.path.startsWith("/api/groups/") ? "/api/groups/:code" : req.path }, "Unhandled server error");
     return res.status(500).json({
       error: {
         code: ERROR_CODES.INTERNAL_ERROR,

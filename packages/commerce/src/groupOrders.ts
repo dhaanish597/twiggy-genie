@@ -1,6 +1,5 @@
 import crypto from "node:crypto";
 import {
-  DEFAULT_HIGH_VALUE_THRESHOLD_INR,
   ERROR_CODES,
   TwiggyError,
   normalizeAllergenList,
@@ -22,12 +21,12 @@ import {
 } from "@twiggy/database";
 import { generateId } from "./auth-tokens.js";
 import { getUserContext } from "./profiles.js";
-import { clearCart, addToCart } from "./cart.js";
-import { previewOrder, acknowledgeHighValueConfirmation } from "./confirmations.js";
+import { INVITE_TTL_MS, lockHostGroup, requireOpen } from "./groupLines.js";
+import { previewOrder } from "./confirmations.js";
 import { placeOrder } from "./orders.js";
 
 function generateInviteCode(): string {
-  return crypto.randomBytes(4).toString("hex").toUpperCase();
+  return crypto.randomBytes(16).toString("hex").toUpperCase();
 }
 
 export async function createGroupOrder(
@@ -39,40 +38,41 @@ export async function createGroupOrder(
   const groupId = generateId("grp");
   const inviteCode = generateInviteCode();
 
-  await db.insert(groupOrders).values({
-    id: groupId,
-    inviteCode,
-    hostUserId,
-    city: input.city ?? ctx.profile.city,
-    title: input.title.trim().slice(0, 80) || "Group Order",
-    status: "OPEN",
-    version: 1,
-  });
+  await db.transaction(async db => {
+    await db.insert(groupOrders).values({
+      id: groupId,
+      inviteCode,
+      hostUserId,
+      city: ctx.address.city,
+      title: input.title.trim().slice(0, 80) || "Group Order",
+      status: "OPEN",
+      version: 1,
+    });
 
-  await db.insert(groupParticipants).values({
-    id: generateId("gp"),
-    groupOrderId: groupId,
-    userId: hostUserId,
-    displayName: input.hostDisplayName.trim().slice(0, 50) || "Host",
-    diet: ctx.profile.diet,
-    allergens: ctx.profile.allergens,
-    isHost: true,
+    await db.insert(groupParticipants).values({
+      id: generateId("gp"),
+      groupOrderId: groupId,
+      userId: hostUserId,
+      displayName: input.hostDisplayName.trim().slice(0, 50) || "Host",
+      diet: ctx.profile.diet,
+      allergens: ctx.profile.allergens,
+      isHost: true,
+    });
   });
-
-  return getGroupOrderByInvite(db, inviteCode);
+  return getGroupOrderByInvite(db, inviteCode, hostUserId);
 }
 
 /**
  * Returns sanitized group order view without leaking private user emails/profiles across participants.
  */
-export async function getGroupOrderByInvite(db: Database, inviteCode: string) {
+export async function getGroupOrderByInvite(db: Database, inviteCode: string, userId: string) {
   const [grp] = await db
     .select()
     .from(groupOrders)
     .where(eq(groupOrders.inviteCode, inviteCode.toUpperCase()))
     .limit(1);
 
-  if (!grp) {
+  if (!grp || Date.now() >= grp.createdAt.getTime() + INVITE_TTL_MS) {
     throw new TwiggyError({
       code: ERROR_CODES.GROUP_NOT_FOUND,
       message: "Group order not found.",
@@ -84,13 +84,13 @@ export async function getGroupOrderByInvite(db: Database, inviteCode: string) {
     .select({
       id: groupParticipants.id,
       displayName: groupParticipants.displayName,
-      diet: groupParticipants.diet,
-      allergens: groupParticipants.allergens,
+      userId: groupParticipants.userId,
       isHost: groupParticipants.isHost,
     })
     .from(groupParticipants)
     .where(eq(groupParticipants.groupOrderId, grp.id));
 
+  const mine = participants.find(p => p.userId === userId);
   const items = await db
     .select({
       id: groupCartItems.id,
@@ -134,12 +134,13 @@ export async function getGroupOrderByInvite(db: Database, inviteCode: string) {
       : null,
     total_inr: totalInr,
     has_pending_preview: Boolean(grp.pendingConfirmationToken),
-    placed_order_id: grp.placedOrderId,
-    participants: participants.map((p) => ({
+    expires_at: new Date(grp.createdAt.getTime() + INVITE_TTL_MS).toISOString(),
+    my_id: mine?.id ?? null,
+    placed_order_id: mine?.isHost ? grp.placedOrderId : null,
+    participants: (mine ? participants : []).map((p) => ({
       id: p.id,
       display_name: p.displayName,
-      diet: p.diet as Diet,
-      allergens: p.allergens,
+
       is_host: p.isHost,
       subtotal_inr: subtotalByParticipant[p.id] ?? 0,
       items: items
@@ -158,232 +159,123 @@ export async function getGroupOrderByInvite(db: Database, inviteCode: string) {
   };
 }
 
+async function lockOpen(db: Database, invite: string) {
+  const [group] = await db.select().from(groupOrders)
+    .where(eq(groupOrders.inviteCode, invite.toUpperCase())).for("update");
+  requireOpen(group);
+  return group;
+}
+
+async function markEdited(db: Database, id: string, restaurantId: string | null) {
+  await db.update(groupOrders).set({
+    restaurantId, version: sql`${groupOrders.version} + 1`, pendingConfirmationToken: null, updatedAt: new Date(),
+  }).where(eq(groupOrders.id, id));
+}
+
 export async function joinGroupOrder(
-  db: Database,
-  inviteCode: string,
-  input: { displayName: string; diet: Diet; allergens: string[]; userId?: string },
+  db: Database, invite: string, input: { displayName: string; diet: Diet; allergens: string[]; userId: string },
 ) {
-  const [grp] = await db
-    .select()
-    .from(groupOrders)
-    .where(eq(groupOrders.inviteCode, inviteCode.toUpperCase()))
-    .limit(1);
-
-  if (!grp || grp.status !== "OPEN") {
-    throw new TwiggyError({
-      code: ERROR_CODES.GROUP_NOT_FOUND,
-      message: "Group order is not open for joining.",
-      httpStatus: 404,
+  await getUserContext(db, input.userId);
+  const participant_id = await db.transaction(async tx => {
+    const group = await lockOpen(tx, invite);
+    const [existing] = await tx.select().from(groupParticipants)
+      .where(and(eq(groupParticipants.groupOrderId, group.id), eq(groupParticipants.userId, input.userId)));
+    if (existing) return existing.id;
+    const id = generateId("gp");
+    await tx.insert(groupParticipants).values({
+      id, groupOrderId: group.id, userId: input.userId, isHost: false,
+      displayName: input.displayName.trim().slice(0, 50) || "Guest",
+      diet: input.diet, allergens: normalizeAllergenList(input.allergens),
     });
-  }
-
-  const participantId = generateId("gp");
-  await db.insert(groupParticipants).values({
-    id: participantId,
-    groupOrderId: grp.id,
-    userId: input.userId ?? null,
-    displayName: input.displayName.trim().slice(0, 50) || "Guest",
-    diet: input.diet,
-    allergens: normalizeAllergenList(input.allergens),
-    isHost: false,
+    await markEdited(tx, group.id, group.restaurantId);
+    return id;
   });
+  return { participant_id, group: await getGroupOrderByInvite(db, invite, input.userId) };
+}
 
-  const group = await getGroupOrderByInvite(db, inviteCode);
-  return { participant_id: participantId, group };
+async function member(db: Database, groupId: string, userId: string) {
+  const [person] = await db.select().from(groupParticipants)
+    .where(and(eq(groupParticipants.groupOrderId, groupId), eq(groupParticipants.userId, userId)));
+  if (!person) throw new TwiggyError({code: ERROR_CODES.FORBIDDEN, message: "Join this group first.", httpStatus: 403});
+  return person;
+}
+
+export async function groupMenu(db: Database, invite: string, userId: string) {
+  const [group] = await db.select().from(groupOrders).where(eq(groupOrders.inviteCode, invite.toUpperCase()));
+  requireOpen(group);
+  const person = await member(db, group.id, userId);
+  const {profile} = await getUserContext(db, userId);
+  const rows = await db.select({dish: dishes, restaurant: restaurants}).from(dishes)
+    .innerJoin(restaurants, eq(dishes.restaurantId, restaurants.id))
+    .where(and(eq(restaurants.city, group.city), eq(restaurants.isOpen, true),
+      group.restaurantId ? eq(restaurants.id, group.restaurantId) : undefined))
+    .orderBy(restaurants.name, dishes.name);
+  return rows.filter(({dish, restaurant}) => validateDishEligibility({
+    profile, sessionDiet: person.diet as Diet, sessionAllergens: person.allergens,
+    dish: {...dish, vegType: dish.vegType as DishVegType}, restaurant,
+  }).allowed).map(({dish, restaurant}) => ({
+    id: dish.id, name: dish.name, restaurant: restaurant.name, price: dish.price, allergens: dish.allergens,
+  }));
 }
 
 export async function addGroupCartItem(
-  db: Database,
-  inviteCode: string,
-  input: { participantId: string; dishId: string; quantity: number },
+  db: Database, invite: string,
+  input: { userId: string; participantId: string; dishId: string; quantity: number },
 ) {
-  const [grp] = await db
-    .select()
-    .from(groupOrders)
-    .where(eq(groupOrders.inviteCode, inviteCode.toUpperCase()))
-    .limit(1);
-
-  if (!grp || grp.status !== "OPEN") {
-    throw new TwiggyError({
-      code: ERROR_CODES.VALIDATION_ERROR,
-      message: "This group order is no longer open for edits.",
-      httpStatus: 409,
-    });
-  }
-
-  const [participant] = await db
-    .select()
-    .from(groupParticipants)
-    .where(and(eq(groupParticipants.id, input.participantId), eq(groupParticipants.groupOrderId, grp.id)))
-    .limit(1);
-
-  if (!participant) {
-    throw new TwiggyError({
-      code: ERROR_CODES.FORBIDDEN,
-      message: "Participant does not belong to this group order.",
-      httpStatus: 403,
-    });
-  }
-
-  const [row] = await db
-    .select({ dish: dishes, restaurant: restaurants })
-    .from(dishes)
-    .innerJoin(restaurants, eq(dishes.restaurantId, restaurants.id))
-    .where(eq(dishes.id, input.dishId))
-    .limit(1);
-
-  if (!row) {
-    throw new TwiggyError({ code: ERROR_CODES.DISH_NOT_FOUND, message: "Dish not found.", httpStatus: 404 });
-  }
-
-  if (grp.restaurantId && grp.restaurantId !== row.restaurant.id) {
-    throw new TwiggyError({
-      code: ERROR_CODES.MULTI_RESTAURANT_CART_CONFLICT,
-      message: `This group order is locked to another restaurant. Choose dishes from that restaurant.`,
-      httpStatus: 409,
-    });
-  }
-
-  // Enforce THAT participant's individual dietary & allergen restrictions
-  const decision = validateDishEligibility({
-    profile: { diet: participant.diet as Diet, allergens: participant.allergens },
-    dish: {
-      id: row.dish.id,
-      name: row.dish.name,
-      vegType: row.dish.vegType as DishVegType,
-      jainFriendly: row.dish.jainFriendly,
-      allergens: row.dish.allergens,
-      price: row.dish.price,
-      spiceLevel: row.dish.spiceLevel,
-      prepMinutes: row.dish.prepMinutes,
-      rating: row.dish.rating,
-    },
-    restaurant: row.restaurant,
-  });
-
-  if (!decision.allowed) {
-    const primary = decision.rejections[0]!;
-    throw new TwiggyError({
-      code: primary.code,
-      message: `Rejected for ${participant.displayName}: ${decision.rejections.map((r) => r.message).join(" ")}`,
-      httpStatus: 400,
-    });
-  }
-
-  await db.insert(groupCartItems).values({
-    id: generateId("gci"),
-    groupOrderId: grp.id,
-    participantId: participant.id,
-    dishId: row.dish.id,
-    quantity: Math.max(1, Math.min(20, Math.floor(input.quantity))),
-    unitPriceSnapshot: row.dish.price,
-  });
-
-  // Invalidate any pending preview token on edit
-  await db
-    .update(groupOrders)
-    .set({
-      restaurantId: row.restaurant.id,
-      version: sql`${groupOrders.version} + 1`,
-      pendingConfirmationToken: null,
-      updatedAt: new Date(),
-    })
-    .where(eq(groupOrders.id, grp.id));
-
-  return getGroupOrderByInvite(db, inviteCode);
-}
-
-export async function checkoutGroupOrder(
-  db: Database,
-  hostUserId: string,
-  inviteCode: string,
-) {
-  const [grp] = await db
-    .select()
-    .from(groupOrders)
-    .where(eq(groupOrders.inviteCode, inviteCode.toUpperCase()))
-    .limit(1);
-
-  if (!grp) {
-    throw new TwiggyError({ code: ERROR_CODES.GROUP_NOT_FOUND, message: "Group order not found.", httpStatus: 404 });
-  }
-  if (grp.hostUserId !== hostUserId) {
-    throw new TwiggyError({
-      code: ERROR_CODES.GROUP_HOST_ONLY,
-      message: "Only the group order host can place the final checkout.",
-      httpStatus: 403,
-    });
-  }
-  if (grp.status !== "OPEN") {
-    throw new TwiggyError({
-      code: ERROR_CODES.VALIDATION_ERROR,
-      message: `Group order status is ${grp.status} and cannot be checked out again.`,
-      httpStatus: 409,
-    });
-  }
-
-  const items = await db
-    .select({
-      item: groupCartItems,
-      participant: groupParticipants,
-      dish: dishes,
-      restaurant: restaurants,
-    })
-    .from(groupCartItems)
-    .innerJoin(groupParticipants, eq(groupCartItems.participantId, groupParticipants.id))
-    .innerJoin(dishes, eq(groupCartItems.dishId, dishes.id))
-    .innerJoin(restaurants, eq(dishes.restaurantId, restaurants.id))
-    .where(eq(groupCartItems.groupOrderId, grp.id));
-
-  if (items.length === 0) {
-    throw new TwiggyError({ code: ERROR_CODES.CART_EMPTY, message: "Group cart is empty.", httpStatus: 400 });
-  }
-
-  // Revalidate every participant's restrictions before placing
-  for (const row of items) {
+  await db.transaction(async tx => {
+    const group = await lockOpen(tx, invite);
+    const person = await member(tx, group.id, input.userId);
+    if (person.id !== input.participantId) {
+      throw new TwiggyError({code: ERROR_CODES.FORBIDDEN, message: "Edit only your own contribution.", httpStatus: 403});
+    }
+    if (!Number.isInteger(input.quantity) || input.quantity < 0 || input.quantity > 20) {
+      throw new TwiggyError({code: ERROR_CODES.INVALID_QUANTITY, message: "Choose 0 to 20 portions."});
+    }
+    const matches = and(eq(groupCartItems.participantId, person.id), eq(groupCartItems.dishId, input.dishId));
+    const [previous] = await tx.select().from(groupCartItems).where(matches);
+    if (input.quantity === 0) {
+      await tx.delete(groupCartItems).where(matches);
+      const [remaining] = await tx.select().from(groupCartItems).where(eq(groupCartItems.groupOrderId, group.id)).limit(1);
+      await markEdited(tx, group.id, remaining ? group.restaurantId : null);
+      return;
+    }
+    const [row] = await tx.select({dish: dishes, restaurant: restaurants}).from(dishes)
+      .innerJoin(restaurants, eq(dishes.restaurantId, restaurants.id)).where(eq(dishes.id, input.dishId)).for("share");
+    if (!row) throw new TwiggyError({code: ERROR_CODES.DISH_NOT_FOUND, message: "Dish not found."});
+    if (row.restaurant.city !== group.city || (group.restaurantId && group.restaurantId !== row.restaurant.id)) {
+      throw new TwiggyError({code: ERROR_CODES.MULTI_RESTAURANT_CART_CONFLICT, message: "Choose from this group's restaurant and city."});
+    }
+    const {profile} = await getUserContext(tx, input.userId);
     const decision = validateDishEligibility({
-      profile: { diet: row.participant.diet as Diet, allergens: row.participant.allergens },
-      dish: {
-        id: row.dish.id,
-        name: row.dish.name,
-        vegType: row.dish.vegType as DishVegType,
-        jainFriendly: row.dish.jainFriendly,
-        allergens: row.dish.allergens,
-        price: row.dish.price,
-        spiceLevel: row.dish.spiceLevel,
-        prepMinutes: row.dish.prepMinutes,
-        rating: row.dish.rating,
-      },
-      restaurant: row.restaurant,
+      profile, sessionDiet: person.diet as Diet, sessionAllergens: person.allergens,
+      dish: {...row.dish, vegType: row.dish.vegType as DishVegType}, restaurant: row.restaurant,
     });
-    if (!decision.allowed) {
-      throw new TwiggyError({
-        code: decision.rejections[0]!.code,
-        message: `Group revalidation failed for ${row.participant.displayName}: ${decision.rejections.map((r) => r.message).join(" ")}`,
-        httpStatus: 400,
+    if (!decision.allowed) throw new TwiggyError(decision.rejections[0]!);
+    if (previous) {
+      await tx.update(groupCartItems).set({quantity: input.quantity, unitPriceSnapshot: row.dish.price}).where(matches);
+    } else {
+      await tx.insert(groupCartItems).values({
+        id: generateId("gci"), groupOrderId: group.id, participantId: person.id, dishId: input.dishId,
+        quantity: input.quantity, unitPriceSnapshot: row.dish.price,
       });
     }
-  }
-
-  // Use host's cart atomically through the exact same preview -> confirmation -> place pipeline
-  await clearCart(db, hostUserId);
-  for (const row of items) {
-    await addToCart(db, hostUserId, { dish_id: row.dish.id, quantity: row.item.quantity });
-  }
-  const preview = await previewOrder(db, hostUserId);
-  if (preview.total_inr > DEFAULT_HIGH_VALUE_THRESHOLD_INR) {
-    await acknowledgeHighValueConfirmation(db, hostUserId, preview.confirmation_id);
-    await acknowledgeHighValueConfirmation(db, hostUserId, preview.confirmation_id);
-  }
-  const placed = await placeOrder(db, hostUserId, {
-    confirmation_id: preview.confirmation_id,
-    idempotency_key: `group-${grp.id}-v${grp.version}`,
+    await markEdited(tx, group.id, row.restaurant.id);
   });
+  return getGroupOrderByInvite(db, invite, input.userId);
+}
 
-  await db
-    .update(groupOrders)
-    .set({ status: "ORDERED", placedOrderId: placed.order_id, updatedAt: new Date() })
-    .where(eq(groupOrders.id, grp.id));
+export async function closeGroupOrder(db: Database, userId: string, invite: string) {
+  await db.transaction(async tx => {
+    const group = await lockHostGroup(tx, userId, invite);
+    await tx.update(groupOrders).set({status: "CANCELLED", pendingConfirmationToken: null}).where(eq(groupOrders.id, group.id));
+  });
+  return getGroupOrderByInvite(db, invite, userId);
+}
 
-  return placed;
+export function previewGroupOrder(db: Database, userId: string, invite: string) {
+  return previewOrder(db, userId, {groupInvite: invite});
+}
+
+export function checkoutGroupOrder(db: Database, userId: string, invite: string, confirmationId: string) {
+  return placeOrder(db, userId, {groupInvite: invite, confirmation_id: confirmationId});
 }

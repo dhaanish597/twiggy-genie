@@ -19,7 +19,8 @@ import {
   strictestDiet,
   validateDishEligibility,
 } from "@twiggy/policies";
-import { dishes, eq, restaurants, type Database } from "@twiggy/database";
+import { dishes, eq, inArray, preferences, restaurants, type Database } from "@twiggy/database";
+import { diversify, planMeals, type MealPlan } from "./ranking.js";
 import { getUserContext } from "./profiles.js";
 
 function tokenizeQuery(query?: string): string[] {
@@ -31,12 +32,7 @@ function tokenizeQuery(query?: string): string[] {
     .filter((t) => t.length >= 2 && !["the", "for", "and", "with", "something", "food", "from"].includes(t));
 }
 
-function scoreMatch(
-  dishName: string,
-  restaurantName: string,
-  cuisine: string,
-  query?: string,
-): number {
+function scoreMatch(dishName: string, restaurantName: string, cuisine: string, query?: string): number {
   if (!query || !query.trim()) return 0;
   const q = query.trim().toLowerCase();
   const dn = dishName.toLowerCase();
@@ -52,7 +48,7 @@ function scoreMatch(
   for (const t of tokens) {
     if (dn.includes(t) || rn.includes(t) || cn.includes(t)) hits++;
   }
-  return hits > 0 ? (hits / tokens.length) * 4 : 0;
+  return hits === tokens.length ? 4 : 0;
 }
 
 export interface SearchRestaurantsResult {
@@ -65,6 +61,7 @@ export interface SearchRestaurantsResult {
   top_dishes: SafeDishView[];
   filter_summary: FilterAuditSummary;
   note?: string;
+  meal_plans?: MealPlan[];
 }
 
 export async function searchRestaurants(
@@ -80,7 +77,11 @@ export async function searchRestaurants(
     try {
       sessionDiet = normalizeDiet(input.diet);
     } catch {
-      sessionDiet = null;
+      throw new TwiggyError({
+        code: ERROR_CODES.VALIDATION_ERROR,
+        message: "Please choose a supported diet.",
+        httpStatus: 400,
+      });
     }
   }
   const effectiveDiet = strictestDiet(ctx.profile.diet, sessionDiet);
@@ -89,7 +90,12 @@ export async function searchRestaurants(
     input.exclude_allergens ? normalizeAllergenList(input.exclude_allergens) : [],
   );
 
-  // Fetch restaurants (strictly scoped by city unless explicitly searched differently)
+  const portions = input.portions ?? 1;
+  const partySize = portions + Number(Boolean(input.plan && input.dessert));
+  const [memory] = await db.select().from(preferences).where(eq(preferences.userId, userId)).limit(1);
+  const excluded = new Set(input.exclude_ids);
+  const terms = (input.exclude_terms ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean);
+
   const allRestaurants = await db
     .select({
       id: restaurants.id,
@@ -103,11 +109,10 @@ export async function searchRestaurants(
       isOpen: restaurants.isOpen,
       priceBand: restaurants.priceBand,
     })
-    .from(restaurants);
+    .from(restaurants)
+    .where(eq(restaurants.city, ctx.profile.city));
 
-  const cityRestaurants = allRestaurants.filter(
-    (r) => r.city.toLowerCase() === city.toLowerCase(),
-  );
+  const cityRestaurants = allRestaurants.filter((r) => r.city.toLowerCase() === city.toLowerCase());
 
   const restaurantFilterSummary: FilterAuditSummary = {
     restaurantsConsidered: cityRestaurants.length,
@@ -122,11 +127,13 @@ export async function searchRestaurants(
   };
 
   const openFiltered = cityRestaurants.filter((r) => {
-    if (!r.isOpen && !input.include_closed) {
+    if (!r.isOpen) {
       restaurantFilterSummary.closedRestaurantsExcluded++;
       return false;
     }
-    if (input.cuisine && !r.cuisine.toLowerCase().includes(input.cuisine.trim().toLowerCase())) {
+    if (input.restaurant_name && r.name.toLowerCase() !== input.restaurant_name.trim().toLowerCase())
+      return false;
+    if (input.cuisine && r.cuisine.toLowerCase() !== input.cuisine.trim().toLowerCase()) {
       return false;
     }
     if (input.min_rating !== undefined && r.rating < input.min_rating) {
@@ -135,9 +142,12 @@ export async function searchRestaurants(
     return true;
   });
 
-  // Load dishes for candidate restaurants (3,000 total catalogue -> super fast)
   const candidateIds = new Set(openFiltered.map((r) => r.id));
-  const allDishes = await db.select().from(dishes);
+  const allDishes = await db
+    .select()
+    .from(dishes)
+    .where(inArray(dishes.restaurantId, [...candidateIds]))
+    .orderBy(dishes.id);
   const dishesByRestaurant = new Map<string, typeof allDishes>();
   for (const d of allDishes) {
     if (!candidateIds.has(d.restaurantId)) continue;
@@ -193,7 +203,12 @@ export async function searchRestaurants(
         continue;
       }
 
-      if (input.max_price !== undefined && d.price > input.max_price) {
+      if (excluded.has(d.id) || terms.some((term) => d.name.toLowerCase().includes(term))) continue;
+      const linePrice = d.price * (input.plan ? 1 : portions);
+      if (
+        (input.max_price !== undefined && linePrice > input.max_price) ||
+        (input.min_price !== undefined && linePrice < input.min_price)
+      ) {
         restaurantFilterSummary.priceExcluded++;
         continue;
       }
@@ -202,7 +217,7 @@ export async function searchRestaurants(
         restaurant: { lat: r.lat, lng: r.lng },
         user: { lat: ctx.address.lat, lng: ctx.address.lng },
         prepMinutesList: [d.prepMinutes],
-        totalItemCount: 1,
+        totalItemCount: partySize,
       });
 
       if (input.max_eta_minutes !== undefined && dishEta.etaMinutes > input.max_eta_minutes) {
@@ -219,13 +234,18 @@ export async function searchRestaurants(
         continue;
       }
 
-      const queryScore = scoreMatch(d.name, r.name, r.cuisine, input.query);
+      const queryScore = scoreMatch(
+        d.name,
+        input.dish_only ? "" : r.name,
+        input.dish_only ? "" : r.cuisine,
+        input.query,
+      );
       if (hasQuery && queryScore <= 0) {
         continue;
       }
 
       // Deterministic explainable scoring (time-aware boost never overrides hard constraints)
-      let rankScore = d.rating * 1.4 + r.rating * 0.6 + queryScore * 1.5;
+
       const why: string[] = [];
 
       if (effectiveDiet === "jain") why.push("Jain-friendly & vegetarian");
@@ -236,7 +256,7 @@ export async function searchRestaurants(
         why.push(`No ${excludedAllergens.join(", ")} listed`);
       }
       if (input.max_price !== undefined) {
-        why.push(`₹${d.price} fits within ₹${input.max_price}`);
+        why.push(`₹${linePrice} fits within ₹${input.max_price}`);
       }
       if (input.max_eta_minutes !== undefined) {
         why.push(`~${dishEta.etaMinutes} min ETA (≤ ${input.max_eta_minutes} min)`);
@@ -248,21 +268,39 @@ export async function searchRestaurants(
       }
 
       const isMealCuisine = mealContext.suggestedCuisines.includes(r.cuisine);
-      const isMealKeyword = mealContext.suggestedKeywords.some((kw) =>
-        d.name.toLowerCase().includes(kw),
-      );
-      if (isMealCuisine || isMealKeyword) {
-        rankScore += 0.45;
-        if (!hasQuery) why.push(`Great for ${mealContext.label.toLowerCase()}`);
-      }
-
-      // Price efficiency slight boost
-      if (input.max_price !== undefined && d.price <= input.max_price) {
-        rankScore += ((input.max_price - d.price) / Math.max(1, input.max_price)) * 0.5;
-      }
-
-      // Faster delivery slight boost
-      rankScore += Math.max(0, (45 - dishEta.etaMinutes) / 45) * 0.6;
+      const isMealKeyword = mealContext.suggestedKeywords.some((kw) => d.name.toLowerCase().includes(kw));
+      const timely = isMealCuisine || isMealKeyword;
+      const orders = memory?.totalOrdersCount ?? 0;
+      const repeat = Math.min(1, (memory?.dishCounts[d.id] ?? 0) / Math.max(1, orders));
+      const cuisineAffinity = Math.min(1, (memory?.cuisineCounts[r.cuisine] ?? 0) / Math.max(1, orders));
+      const target = memory?.preferredSpiceLevel;
+      const { preferredSpiceMin: low, preferredSpiceMax: high } = ctx.profile;
+      const spice =
+        low != null || high != null
+          ? Number(d.spiceLevel >= (low ?? 0) && d.spiceLevel <= (high ?? 5))
+          : target != null
+            ? Math.max(0, 1 - Math.abs(d.spiceLevel - target) / 4)
+            : 0;
+      const priceRef = input.max_price ?? ctx.profile.defaultBudgetInr ?? memory?.typicalSpendInr ?? 500;
+      const value = Math.max(0, 1 - linePrice / Math.max(priceRef, 1));
+      const speed = Math.max(0, 1 - dishEta.etaMinutes / 60);
+      // All signals are bounded in [0,1]. Missing history contributes zero.
+      const rankScore =
+        ((22 * d.rating) / 5 +
+          (10 * r.rating) / 5 +
+          (18 * queryScore) / 10 +
+          10 * value +
+          10 * speed +
+          8 * Number(timely) +
+          8 * spice +
+          8 * repeat +
+          6 * cuisineAffinity) /
+        100;
+      if (repeat) why.push("Ordered before");
+      if (cuisineAffinity) why.push(`${r.cuisine} from your past orders`);
+      if (spice > 0.8) why.push("Matches your spice preference");
+      if (timely) why.push(`Fits ${mealContext.label.toLowerCase()} in India`);
+      if (!why.length) why.push(`Rated ${d.rating}/5 · Spice ${d.spiceLevel}/5`);
 
       restaurantFilterSummary.eligibleDishesRemaining++;
       const view = projectDishSafe({
@@ -364,6 +402,7 @@ export async function searchRestaurants(
       : `No open restaurants in ${city} matched all active filters.`;
   }
 
+  const ranked = allEligibleDishes.map((x) => x.view);
   return {
     city,
     effective_diet: effectiveDiet,
@@ -375,7 +414,8 @@ export async function searchRestaurants(
     },
     total_restaurants: restaurantResults.length,
     restaurants: pagedRestaurants,
-    top_dishes: allEligibleDishes.slice(0, 10).map((x) => x.view),
+    top_dishes: (sortMode === "relevance" ? diversify(ranked) : ranked).slice(0, 10),
+    ...(input.plan ? { meal_plans: planMeals(ranked, portions, input.max_price, input.dessert) } : {}),
     filter_summary: restaurantFilterSummary,
     ...(note ? { note } : {}),
   };
@@ -429,10 +469,7 @@ export async function getMenu(
     });
   }
 
-  const rDishes = await db
-    .select()
-    .from(dishes)
-    .where(eq(dishes.restaurantId, rest.id));
+  const rDishes = await db.select().from(dishes).where(eq(dishes.restaurantId, rest.id));
 
   const baseEta = calculateEta({
     restaurant: { lat: rest.lat, lng: rest.lng },
@@ -467,6 +504,13 @@ export async function getMenu(
       restaurant: { id: rest.id, name: rest.name, isOpen: rest.isOpen },
     });
 
+    if (rest.city !== ctx.profile.city) {
+      decision.allowed = false;
+      decision.rejections.push({
+        code: ERROR_CODES.VALIDATION_ERROR,
+        message: "Outside your delivery city.",
+      });
+    }
     if (decision.allowed) eligibleCount++;
     if (input.eligible_only && !decision.allowed) continue;
 

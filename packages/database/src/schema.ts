@@ -199,6 +199,8 @@ export const carts = pgTable(
       onDelete: "set null",
     }),
     version: integer("version").notNull().default(1),
+    sessionDiet: text("session_diet"),
+    sessionAllergens: jsonb("session_allergens").$type<string[]>().notNull().default([]),
     explicitMaxBudgetInr: integer("explicit_max_budget_inr"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -236,6 +238,7 @@ export const confirmations = pgTable(
     cartId: text("cart_id")
       .notNull()
       .references(() => carts.id, { onDelete: "cascade" }),
+    groupId: text("group_id"),
     cartVersion: integer("cart_version").notNull(),
     profileVersion: integer("profile_version").notNull(),
     addressId: text("address_id").notNull(),
