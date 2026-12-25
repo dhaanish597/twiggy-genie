@@ -1,6 +1,6 @@
 # Twiggy Genie Evaluation Report
 
-- **Run ID**: `evalrun_1d861b182db5adcca447`
+- **Run ID**: `evalrun_bcd75a94299c17a2524d`
 - **Mode**: `deterministic`
 - **Model / Runner**: `deterministic-parser-v2 (real MCP + Postgres)`
 - **Suite**: `all` (160 cases)
@@ -11,11 +11,11 @@
 - **Budget Violations**: 0
 - **Unauthorized Orders**: 0
 - **Duplicate Orders**: 0
-- **Avg Tool Calls**: 1.37
-- **Latency (Avg / Median / P95)**: 9.8ms / 9ms / 16ms
+- **Avg MCP calls across 135 agent cases**: 1.83
+- **Latency (Avg / Median / P95)**: 13ms / 12ms / 28ms
 - **Estimated Cost**: $0.000000
 
-> Note: Offline parser against HTTP MCP and PostgreSQL. No model calls. Service probes include direct commerce checks.
+> Note: Offline parser against HTTP MCP and PostgreSQL. No model calls. Mean calls cover agent cases only. Service probes list scenario steps separately.
 
 ## Breakdown by Suite
 - Official (40 intents): 40/40

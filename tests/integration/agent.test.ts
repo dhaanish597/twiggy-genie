@@ -116,3 +116,17 @@ describe("Deterministic agent through real Streamable HTTP MCP", () => {
     );
   });
 });
+
+it("preserves a later explicit cap at the server across a fresh conversation", async () => {
+  const profile = {city:"Bengaluru",diet:"veg" as const,allergens:[],defaultBudgetInr:null};
+  const res = await fetch(baseUrl+"/api/eval/token",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(profile)});
+  const {token}=await res.json() as {token:string};
+  const headers={"Content-Type":"application/json",Authorization:"Bearer "+token};
+  const add=await fetch(baseUrl+"/api/cart/items",{method:"POST",headers,body:JSON.stringify({dish_id:"D0001",quantity:1})});
+  expect(add.ok).toBe(true);
+  const turn=await runGenieTurn({userMessage:"Actually keep the total under 200",profile,history:[],context:{},
+    currentState:"UNDERSTANDING",forceDeterministic:true,bearerToken:token,mcpUrl:baseUrl+"/mcp"});
+  expect(turn.traces.some(t=>t.toolName==="tighten_cart" && t.success)).toBe(true);
+  const preview=await fetch(baseUrl+"/api/orders/preview",{method:"POST",headers,body:"{}"});
+  expect((await preview.json() as {error:{code:string}}).error.code).toBe("BUDGET_EXCEEDED");
+});

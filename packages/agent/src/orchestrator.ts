@@ -52,6 +52,7 @@ const TOOL_LABELS: Record<string, string> = {
   replace_cart_item: "Swapping dish safely",
   clear_cart: "Clearing cart",
   view_cart: "Reviewing your cart",
+  tighten_cart: "Applying your limits to any current cart",
   preview_order: "Preparing transparent order preview",
   acknowledge_high_value: "Recording high-value confirmation step",
   place_order: "Placing verified order",
@@ -211,6 +212,8 @@ export async function runGenieTurn(params: {
         "Mild South Indian",
       ]);
     const intent = parsed.intent;
+    if (intent === "clarify_language")
+      return ask("I couldn't verify all your requirements. Could you restate them in English or Hinglish? The catalogue only labels peanut, tree nuts, dairy, gluten, soy, egg and shellfish.");
     if (intent === "greeting")
       return finish(
         hi
@@ -260,9 +263,15 @@ export async function runGenieTurn(params: {
       );
     }
 
+    const previous = context.activeConstraints;
+    const cardPrice = text.match(/cheaper than ₹(\d+)/);
+    if (cardPrice) {
+      c.explicitMaxBudgetInr = Math.min(previous?.explicitMaxBudgetInr ?? Infinity,
+        Number(cardPrice[1]) * (c.servings ?? 1) - 1);
+    }
     const top = context.lastTop;
     if (top) {
-      if (/cheaper|sasta/.test(text))
+      if (!cardPrice && /cheaper|sasta/.test(text))
         c.explicitMaxBudgetInr = Math.min(
           c.explicitMaxBudgetInr ?? Infinity,
           top.price * (c.servings ?? 1) - 1,
@@ -317,6 +326,14 @@ export async function runGenieTurn(params: {
       session_allergens: c.sessionAllergens,
       max_budget_inr: c.explicitMaxBudgetInr,
     };
+    if (intent === "search" && (
+      c.sessionDiet !== previous?.sessionDiet ||
+      JSON.stringify(c.sessionAllergens) !== JSON.stringify(previous?.sessionAllergens) ||
+      (c.explicitMaxBudgetInr !== previous?.explicitMaxBudgetInr && !/cheaper|sasta/.test(text))
+    )) {
+      const tightened = await call("tighten_cart", rules);
+      if (!tightened.ok) return rejected(tightened);
+    }
     const searchArgs = () => ({
       dish_only: true,
       query: c.query,
@@ -502,7 +519,10 @@ export async function runGenieTurn(params: {
       const plans = (search.data.meal_plans ?? []) as Plan[];
       if (!plans.length)
         return finish(
-          "I couldn’t find a single open kitchen with that whole combination under your filters. Try a different budget or dish mix.",
+          c.dessert
+            ? "No eligible kitchen offers both mains and dessert together. This cart supports one kitchen. Would you like mains only or a separate dessert order?"
+            : "I couldn’t find a single open kitchen with that combination. Try another budget or dish mix.",
+          c.dessert ? ["Mains only", "Dessert only"] : [],
         );
       const plan = plans[0]!;
       result.recommendedDishes = plan.items.map((i) => i.dish);

@@ -144,7 +144,17 @@ function makeMultiTurnCases(): ExtendedEvalCase[] {
     key: `EXT-MT-${String(i + 1).padStart(2, "0")}`,
     category: "multi_turn",
     profile: { diet: i % 2 === 0 ? "veg" : "jain", allergens: i % 3 === 0 ? ["peanut"] : [], city: CITIES_CYCLE[i % CITIES_CYCLE.length]! },
-    turns:
+    turns: i >= 6 ? [
+      ["veg dinner under 350","less spicy","no dairy","within 40 minutes"],
+      ["light lunch under 300","without soy","no dairy please"],
+      ["something nice","veg under 300","avoid peanuts","less spicy"],
+      ["spicy under 350","without soy","something cheaper"],
+      ["no peanuts under 300","show alternatives","no dairy please"],
+      ["Bhai kuch veg 300 ke andar","thoda kam spicy","no gluten"],
+      ["lunch under 350","peanut allergy","faster delivery","avoid eggs","show alternatives"],
+      ["under 300","no dairy please","more spicy","without soy"],
+      ["vegetarian dinner under 300","avoid shellfish","no dairy please","avoid peanuts","no gluten","show alternatives"]
+    ][i-6]! :
       i % 3 === 0
         ? ["spicy veg under 350", "actually make it less spicy"]
         : i % 3 === 1

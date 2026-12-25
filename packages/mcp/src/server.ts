@@ -19,6 +19,7 @@ import {
   removeFromCart,
   replaceCartItem,
   searchRestaurants,
+  tightenCart,
   trackOrder,
   updateCartItem,
   viewCart,
@@ -36,6 +37,7 @@ export const REQUIRED_MCP_TOOLS = [
 ] as const;
 
 export const HELPER_MCP_TOOLS = [
+  "tighten_cart",
   "update_cart_item",
   "remove_from_cart",
   "clear_cart",
@@ -275,6 +277,16 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
         return res as unknown as Record<string, unknown>;
       }),
   );
+
+  server.registerTool("tighten_cart", {
+    description: "Tighten an existing cart’s explicit total, diet or exclusions. Invalidates a changed preview. Never adds or places anything.",
+    inputSchema: {
+      max_budget_inr: z.number().int().positive().max(1000000).optional(),
+      session_diet: dietSchema.optional(),
+      session_allergens: z.array(z.string().max(80)).max(50).optional(),
+    },
+    outputSchema: { changed: z.boolean() },
+  }, async (args) => runWithTrace(ctx, "tighten_cart", args, () => tightenCart(ctx.db, ctx.userId, args)));
 
   // 4. REQUIRED: view_cart
   server.registerTool(

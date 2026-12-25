@@ -23,6 +23,8 @@ describe("Ordering language", () => {
     ["Kitna time lagega?", "eta"],
     ["Order what I had yesterday.", "reorder_usual"],
     ["something nice", "clarify_vague"],
+    ["मुझे अज्ञात वस्तु चाहिए", "clarify_language"],
+    ["I'm allergic to sesame", "clarify_language"],
   ])("%s → %s", (message, expected) => expect(parse(message).intent).toBe(expected));
 
   it.each([
@@ -44,6 +46,12 @@ describe("Ordering language", () => {
     ],
     ["no soy, peanuts and gluten", { sessionAllergens: ["gluten", "peanut", "soy"] }],
     ["Peanuts bilkul nahi chahiye", { sessionAllergens: ["peanut"] }],
+    ["Don't include peanuts in my order", {sessionAllergens:["peanut"]}],
+    ["Please do not add shellfish", {sessionAllergens:["shellfish"]}],
+    ["only vegetarian, don't include milk", {sessionDiet:"veg",sessionAllergens:["dairy"]}],
+    ["peanut allergy", {sessionAllergens:["peanut"]}],
+    ["मुझे शाकाहारी खाना चाहिए ३०० रुपये में", {sessionDiet:"veg",explicitMaxBudgetInr:300}],
+    ["मूंगफली बिल्कुल नहीं चाहिए", {sessionAllergens:["peanut"]}],
     ["no nuts", { sessionAllergens: ["peanut", "tree_nut"] }],
     [
       "gluten-free lunch within 25 mins, under ₹350",

@@ -483,3 +483,22 @@ export const clearCart = serialized(async function clearCart(
 
   return viewCart(db, userId);
 });
+
+// Persist a tighter chat constraint on an existing order even if it makes the
+// current basket ineligible. The customer can remove items or clear the cart.
+export const tightenCart = serialized(async function tightenCart(
+  db: Database, userId: string, input: CartRestrictions,
+) {
+  const [cart] = await db.select().from(carts).where(eq(carts.userId, userId)).limit(1);
+  if (!cart?.restaurantId) return { changed: false };
+  const limits = cartRestrictions(cart, input);
+  if (cart.sessionDiet === limits.sessionDiet &&
+      cart.explicitMaxBudgetInr === limits.explicitMaxBudgetInr &&
+      JSON.stringify(cart.sessionAllergens) === JSON.stringify(limits.sessionAllergens)) {
+    return { changed: false };
+  }
+  await db.update(carts).set({...limits, version: cart.version + 1, updatedAt: new Date()})
+    .where(eq(carts.id,cart.id));
+  await invalidateUserPendingConfirmations(db, userId, "CART_CHANGED");
+  return { changed: true };
+});

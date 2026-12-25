@@ -106,6 +106,7 @@ export function parseDeterministicConstraints(
 ): {
   intent:
     | "search"
+    | "clarify_language"
     | "clarify_vague"
     | "hold"
     | "remove"
@@ -124,13 +125,44 @@ export function parseDeterministicConstraints(
   requestedQty?: number;
   explicitRestaurantMention?: string;
 } {
+  // Unresolved scripts must not become unrestricted searches.
+  const hindi: Record<string, string> = {
+    "शाकाहारी":"veg", "जैन":"jain", "वेज":"veg", "तीखा":"spicy", "तीखी":"spicy",
+    "मुझे":"", "खाना":"food", "चाहिए":"chahiye", "में":"tak", "रुपये":"rupees", "रुपए":"rupees",
+    "के":"ke", "अंदर":"andar", "दिखाओ":"dikhao", "नहीं":"nahi", "बिना":"without",
+    "मूंगफली":"peanut", "मूँगफली":"peanut", "दूध":"milk", "अंडा":"egg", "बिल्कुल":"bilkul",
+    "पनीर":"paneer", "डोसा":"dosa", "बिरयानी":"biryani", "इडली":"idli", "कुछ":"kuch",
+    "कम":"kam", "दो":"do", "लोगों":"logon", "लिए":"liye", "मेरा":"mera", "ऑर्डर":"order",
+    "कहाँ":"kahan", "कहां":"kahan", "है":"hai", "इसको":"isko", "कर":"kar", "मत":"mat karo"
+  };
   const lower = text
+    .replace(/[०-९]/g, d=>String(d.charCodeAt(0)-0x966))
+    .replace(/[\u0900-\u097f]+/g, word=>hindi[word] ?? word)
     .toLowerCase()
     .trim()
     .replace(/(\d),(?=\d{3}\b)/g, "$1")
-    .replace(/’/g, "'");
+    .replace(/’/g, "'")
+    .replace(/\b(?:don't|do not|never)\s+(?:include|add|use|put)\s+(?:any\s+)?(tree nuts?|[a-z_]+)/g,
+      (phrase, word:string) => isKnownAllergen(normalizeAllergen(word)) ? "without "+word : phrase)
+    .replace(/\b(tree nuts?|[a-z_]+)[ -]+(?:allergy|allergies|intolerance)\b/g,
+      (phrase, word:string) => isKnownAllergen(normalizeAllergen(word)) ? "avoid "+word : phrase)
+    .replace(/\s+/g," ").trim();
   const language = detectLanguage(text);
   const next: ConversationConstraints = { ...prior, language };
+
+  if (/[^\p{Script=Latin}\p{Number}\p{Punctuation}\p{Separator}\p{Symbol}\s]/u.test(lower))
+    return {intent:"clarify_language", constraints:next};
+
+  if (lower === "mains only") {
+    delete next.dessert;
+    delete next.cuisine;
+    next.plan = true;
+  }
+  if (lower === "dessert only") {
+    delete next.plan;
+    delete next.servings;
+    delete next.dessert;
+  }
 
   // Greeting
   if (/^(hi|hello|hey|namaste|good morning|good evening)\b[!.\s]*$/i.test(lower)) {
@@ -231,12 +263,17 @@ export function parseDeterministicConstraints(
       else if (isKnownAllergen(first)) detectedAllergens.add(first);
     }
   }
-  if (/\bno nuts\b|\bnut[- ]free\b|\bnuts bilkul nahi\b/.test(lower)) {
+  if (/\b(?:no|avoid|without|allergic to) nuts?\b|\bnut[- ]free\b|\bnuts bilkul nahi\b/.test(lower)) {
     detectedAllergens.add("tree_nut");
     detectedAllergens.add("peanut");
   }
   if (detectedAllergens.size > 0) {
     next.sessionAllergens = normalizeAllergenList(Array.from(detectedAllergens));
+  }
+
+  if (/\b(?:allerg(?:ic|y|ies)|intolerance)\b/.test(lower) &&
+      !allergenPatterns.some(([re])=>re.test(lower)) && !lower.split(/\W+/).some(w=>isKnownAllergen(normalizeAllergen(w)))) {
+    return {intent:"clarify_language", constraints:next};
   }
 
   // Parse durations separately, so "within 30 minutes" never becomes a ₹30 cap.
