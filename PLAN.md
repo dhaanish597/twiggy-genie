@@ -1,3 +1,5 @@
+> Historical Antigravity snapshot from December 21. See the [current release document](docs/REFINEMENT_PLAN.md) for the refined implementation.
+
 # Twiggy Genie — Execution Plan
 
 Internal submission target: **26 December 2026, 6:00 PM IST** (public rules note 26 Dec 11:59 PM IST; dashboard shows 27 Dec 11:59 PM IST).

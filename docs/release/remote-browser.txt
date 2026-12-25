@@ -1,0 +1,5 @@
+  ✓  1 tests/e2e/app.spec.ts:9:3 › Twiggy Genie End-to-End Browser Journeys › Auth screen, Instant Demo, Chat recommendation, Cart, Preview, Order & Live Tracking + Screenshots (7.2s)
+  ✓  2 tests/e2e/app.spec.ts:98:1 › Email signup, onboarding, profile, session isolation and sign-in (6.2s)
+  ✓  3 tests/e2e/app.spec.ts:127:1 › Mobile cart, unsupported speech, dialog dismissal and persistence (3.6s)
+  ✓  4 tests/e2e/groups.spec.ts:3:1 › Two independent diners share an invite and the host confirms the updated bill (13.5s)
+  4 passed (30.8s)

@@ -1,3 +1,5 @@
+> Historical Antigravity snapshot from December 21. See the [current release document](docs/INTERVIEW_PREPARATION.md) for the refined implementation.
+
 # Twiggy Genie — Technical Walkthrough Prep (50% of Final Score)
 
 Grounded exclusively in the verified repository implementation.

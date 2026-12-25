@@ -1,3 +1,5 @@
+> Historical Antigravity snapshot from December 21. See the [current release document](docs/ENGINEERING_DECISIONS.md) for the refined implementation.
+
 # Architecture Decision Records (ADRs)
 
 ## ADR-001: Modular Monolith in a Single TypeScript Monorepo

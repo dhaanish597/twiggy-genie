@@ -15,7 +15,7 @@ flowchart TD
   McpServer --> Commerce["Shared Commerce Services (packages/commerce)"]
   Server -->|"REST API"| Commerce
   Commerce --> Policy["Central Policy Engine & Sanitizer (packages/policies)"]
-  Commerce --> Db[("PostgreSQL 16 (packages/database / Drizzle)")]
+  Commerce --> Db[("PostgreSQL (packages/database / Drizzle)")]
   Commerce --> Sim["Persisted Order Lifecycle Simulator"]
   Sim -->|"SSE /api/orders/:id/stream"| Web
 ```
@@ -53,7 +53,7 @@ sequenceDiagram
   participant Client as Genie Agent / External Client
   participant HTTP as Express POST /mcp
   participant Auth as SHA-256 Token Resolver
-  participant MCP as McpServer (15 tools)
+  participant MCP as McpServer (16 tools)
   participant Svc as Commerce Service
   participant DB as PostgreSQL
 
@@ -90,7 +90,7 @@ flowchart TD
 
 ### Trust Boundary Honesty
 - Inside **Twiggy Genie Web UI**, approval API calls are only sent after explicit user button clicks following a rendered preview.
-- For **external MCP clients**, the server cryptographically binds confirmations to `(user, cart_version, profile_version, address_version, total, TTL, stage)` and guarantees single-use transactional placement. However, an HTTP server cannot cryptographically verify that a third-party assistant visually displayed the preview to a human before calling the confirmation tools.
+- For **external MCP clients**, the server stores database records binding confirmations to `(user, cart_version, profile_version, address_version, total, TTL, stage)` and guarantees single-use transactional placement. However, an HTTP server cannot cryptographically verify that a third-party assistant visually displayed the preview to a human before calling the confirmation tools.
 
 ## 5. Conversation State Machine
 
@@ -126,3 +126,27 @@ The official 3,000-dish catalogue runs in ~10ms with SQL + in-process filtering/
 - Add PostGIS / geohash bounding-box pre-filtering before exact Haversine ETA calculation.
 - Add `pg_trgm` trigram search or Meilisearch/Typesense for typo-tolerant dish search, and Redis caching for immutable catalogue slices.
 - Keep `/mcp` completely stateless (already done via `sessionIdGenerator: undefined`) so horizontal replicas scale cleanly behind a load balancer + PgBouncer connection pool.
+
+## 8. Search, context and learning
+
+The current city and address define the delivery area. The effective diet is the stricter of the profile and request. Allergen exclusions are combined. A variant or past order never bypasses current eligibility. An explicit cart limit is hard, while a saved default budget can be exceeded after a warning. Clearing the cart releases its stored restrictions. The chat controller calls tighten_cart when new search constraints must apply to an existing basket. Editing a line and tightening the rules both invalidate stale confirmations.
+
+In packages/commerce/src/catalog.ts the score is the weighted mean of bounded signals. Dish and venue ratings divided by five have weights 22 and 10. Text match divided by ten has weight 18. Value and speed each contribute 10 using max(0, 1 − price/reference) and max(0, 1 − ETA/60). Indian meal time, spice fit and prior dish use each weigh 8. Cuisine affinity weighs 6. Divide by 100. Cold starts have zero history terms. Repeated portion variants are moved behind distinct dishes. Time context is computed in Asia/Kolkata. There is no weather feed.
+
+Each personal placement updates dish, restaurant and cuisine counts, typical spend and preferred spice under a savepoint. This measures choices at placement, so cancelling later does not erase that signal. Groups are excluded. Learned preferences can be reset. Likes and hides affect the current tab's home picks only.
+
+The planner partitions eligible dishes by restaurant. It enumerates one or two mains, quantity splits and an optional shared dessert, rejects over-budget combinations and keeps one high-utility option per kitchen. With R restaurants, D mains per menu, P servings and S desserts the enumeration costs O(R D² P (S+1)), plus sorting the finalists. Materialised eligible rows take O(R D) space for similarly sized menus. The mixed Jain request conservatively applies Jain rules to the party. No supplied kitchen has both a main and dessert category. The assistant offers a separate choice instead of fabricating a combined basket.
+
+## 9. Conversation, group and delivery boundaries
+
+The parser recognises control turns before provider calls. Only a search interpretation function is offered to the model. Zod validates fields. The controller keeps deterministic constraints, bounds each turn to six tools and ignores arbitrary model checkout instructions. A tool result and a final reply arrive via SSE. The reply delta is a complete message, not token-by-token model streaming. Last conversation state, structured evidence and messages live in Postgres. Only the latest 16 messages are loaded for a turn.
+
+VoiceControl uses browser recognition on a click. Silence or denial leaves typing available. Recognition fills an editable composer, never auto-submits, and times out after 30 seconds. Synthesis can replay or stop a reply. Language and device support vary. Cross-contact cannot be inferred from supplied allergen data.
+
+Group participants join with an authenticated identity and an expiring invitation. The first dish fixes the kitchen. Owner-scoped edits invalidate the host's review. The group UI polls every three seconds. The host confirms a separate group snapshot while keeping the personal basket. The order service locks, recomputes and revalidates current participant eligibility. A unique confirmation index and a per-user unique idempotency key protect against retries.
+
+Tracking derives the stage from elapsed time since placement and the order's persisted step interval. Reads materialise missing transitions with their scheduled timestamps, even after sleep. The order stream polls every three seconds and sends heartbeats until terminal. The browser retries interruptions with bounded backoff. ETA is maximum prep plus rounded-up Haversine travel at 20 km/h and a one-minute buffer per extra item up to eight. Stage timing is compressed for simulation.
+
+## 10. Hosted topology
+
+One Docker service in Render Singapore runs Express and serves the built SPA. Public and loopback MCP use the same handler. Neon pooled PostgreSQL in Singapore stores all business data. Free compute can sleep. Only request-rate buckets and open network connections are process-local. Scaling out would require shared rate limits, connection budgeting and stream fan-out. See [deployment](docs/DEPLOYMENT.md).

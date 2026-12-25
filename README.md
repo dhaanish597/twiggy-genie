@@ -1,134 +1,87 @@
 # Twiggy Genie
 
-A safety-first conversational AI food-ordering platform built for **India AI Open 2026 — Round 2 (AI Engineer, Build)**.
+[Try an isolated demo](https://twiggy-genie-9zhk.onrender.com/) · [Results](https://twiggy-genie-9zhk.onrender.com/evaluations) · [MCP guide](https://twiggy-genie-9zhk.onrender.com/developers) · [Architecture](ARCHITECTURE.md) · [Walkthrough](docs/INTERVIEW_PREPARATION.md)
 
-Twiggy Genie lets users discover, customize, and order food in English or Hinglish (text or voice) with explainable recommendations, deterministic dietary & allergen guardrails, expiring version-bound checkout confirmations, live SSE order tracking, group ordering, and a real remote **Streamable HTTP MCP Server** consumed identically by the Genie agent and external assistants.
+Ask for a spicy vegetarian dinner under ₹300, see why each dish qualified, change the quantity and confirm a simulated delivery. Twiggy Genie uses the India AI Open 2026 catalogue of 3,000 dishes at 120 restaurants across six cities. No payment or real order is sent. The free host can take a minute to wake.
 
----
+![Guided ordering with personalised picks](docs/after/chat.jpg)
 
-## Key Features
+| Find a meal | Review the bill | Follow delivery |
+|---|---|---|
+| ![Recommendations](docs/after/mobile-results.jpg) | ![Review](docs/after/mobile-checkout.jpg) | ![Tracking](docs/after/mobile-tracking.jpg) |
 
-- **Real Remote MCP Architecture**: Both the Genie AI agent and external clients (Claude, Cursor, MCP Inspector) connect to `POST /mcp` using Bearer tokens. Zero bypass to internal database functions.
-- **Deterministic Policy Engine (`@twiggy/policies`)**: Strictly enforces `veg`, `jain`, `eggetarian`, and `nonveg` diets, allergen exclusions (with plural & Hinglish synonym normalization), closed-restaurant blocking, and explicit/default budgets across search, cart, preview, checkout, and group orders.
-- **Prompt Injection Defense**: Untrusted restaurant `description` fields (8 adversarial entries in the official dataset) are structurally excluded from LLM/MCP outputs via allowlisted projections — zero hardcoded restaurant IDs.
-- **Two-Stage Version-Bound Confirmation**: `preview_order` binds a 5-min confirmation to `(user, cart_version, profile_version, address_version, total_inr, stage)`. Orders above `₹2,000` require two distinct approvals. `place_order` executes atomically with PostgreSQL `SELECT ... FOR UPDATE` and `UNIQUE(confirmation_id)`.
-- **Explainable Recommendations**: Every card shows *why* it matched plus an expandable **"Why this meal?"** panel with live dynamic filtering counts.
-- **Live SSE Order Tracking**: Persisted simulated delivery lifecycle (`PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED` / `CANCELLED`) that survives restarts.
-- **Bonus Features**: Hinglish natural language, Voice input/output (EN/HI with editable transcript), IST time-of-day meal ranking boost, learned preference memory (with reset), and Group Ordering (per-participant dietary validation + host-only checkout).
-- **160-Case Evaluation Suite & Public Dashboard**: 40 official dataset intents + 120 independent extended cases across 11 categories, viewable read-only at `/evaluations`.
+## Try it
 
----
+Select **Try Instant Demo** for a fresh vegetarian Bengaluru profile excluding peanut. Or sign up with email and password to save preferences. Try “Bhai kuch spicy veg 900 ke andar”, “add the first one”, “isko do kar do”, then “preview order”. Check the total before approving. Ask “Mera order kahan hai?” or open Orders. Group Orders accepts separate diners through a shared invitation.
 
-## Quick Start (Local)
+The deployed assistant uses guided English and Hinglish rules and real MCP calls. Optional Gemini or OpenAI-compatible interpretation requires provider access. Some Hindi phrases are recognised. Browser dictation requires permission and supported speech services. Always review the transcript. Menu allergen flags cannot verify kitchen practices or cross-contact. Images are [generated illustrations](docs/ASSETS.md).
 
-### Prerequisites
-- Node.js `>= 22`
-- pnpm `>= 10` (tested with `12.14.0`)
-- PostgreSQL `16` (or `docker compose up -d`)
+## How it runs
 
-### Setup
+React, Vite and Tailwind build the interface. Express serves the SPA, Better Auth sessions, REST, chat and tracking streams, and an authenticated MCP SDK endpoint. Chat uses a loopback Streamable HTTP client. Commerce and policy packages validate every purchase against PostgreSQL via Drizzle. The same origin hosts all public endpoints.
 
-```bash
+Use Node 24, pnpm 12.14.0 and PostgreSQL 16 or compatible. Create separate empty development and test databases. The optional Compose service creates the development database only. Set both URLs in a private root .env and generate an independent auth secret. Export these variables before running commands in workspace subdirectories.
+
+```sh
 cp .env.example .env
-# Edit .env with your DATABASE_URL, BETTER_AUTH_SECRET, and optional GEMINI_API_KEY
-
-docker compose up -d   # optional if using local Postgres
-pnpm install
+# Edit .env, using quoted shell-compatible values.
+set -a
+. ./.env
+set +a
+pnpm install --frozen-lockfile
 pnpm build
-pnpm db:push
-pnpm db:seed           # idempotently imports 120 restaurants & 3,000 dishes
-pnpm dev               # starts Express server (:3001) + Vite web app (:5173)
+pnpm db:migrate
+pnpm db:seed
+DATABASE_URL="$TEST_DATABASE_URL" pnpm db:migrate
+DATABASE_URL="$TEST_DATABASE_URL" pnpm db:seed
+pnpm dev
 ```
 
-For production-like single-process serving:
+Open http://localhost:5173. For existing pre-refinement databases see [deployment and upgrades](docs/DEPLOYMENT.md). The optional GEMINI_API_KEY and GEMINI_MODEL enable interpretation. An alternative provider needs LLM_FALLBACK_API_KEY, LLM_FALLBACK_BASE_URL and LLM_FALLBACK_MODEL. Keep secrets out of the frontend.
 
-```bash
-pnpm build
-DATABASE_URL=postgresql://... node apps/server/dist/index.js
-```
+## Connect an assistant
 
----
-
-## Mandatory Evaluation & MCP Contract
-
-### 1. Create an isolated evaluation user & Bearer token
-
-```bash
-curl -sX POST "http://localhost:3001/api/eval/token" \
-  -H "Content-Type: application/json" \
+```sh
+export RELEASE_URL=https://twiggy-genie-9zhk.onrender.com
+curl -fsS -X POST "$RELEASE_URL/api/eval/token" \
+  -H 'Content-Type: application/json' \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
 
-Response:
-```json
-{
-  "token": "tg_...",
-  "user_id": "eval_...",
-  "profile": { "diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "defaultBudgetInr": 500 },
-  "address": { "city": "Bengaluru", "lat": 12.968, "lng": 77.5871, "label": "Bengaluru City Centre" }
-}
+Keep the returned token private. Connect to [the direct MCP endpoint](https://twiggy-genie-9zhk.onrender.com/mcp) with Streamable HTTP and an Authorization header containing Bearer followed by the token. Use the [developer guide](https://twiggy-genie-9zhk.onrender.com/developers) for copyable examples. In Inspector choose Connect, list tools and inspect the generated schemas. The SDK negotiates JSON and event streams. Stateless POST needs no session ID. Standalone GET and DELETE respond 405.
+
+| Tool | Example arguments and result |
+|---|---|
+| search_restaurants | `{"query":"dosa","max_price":400}` returns eligible picks and exclusions |
+| get_menu | `{"restaurant_id":"R001","eligible_only":true}` lists menu items |
+| add_to_cart | `{"dish_id":"D0001","quantity":1}` validates and updates one kitchen's cart |
+| view_cart | `{}` returns limits, total and ETA |
+| preview_order | `{}` revalidates and creates an expiring confirmation |
+| place_order | `{"confirmation_id":"<approved preview>"}` places once |
+| track_order | `{"order_id":"<placed id>"}` returns persisted events |
+| cancel_order | Same ID, only during PLACED or ACCEPTED |
+
+Above ₹2,000 collect two approvals and call acknowledge_high_value once for each before placement. A changed cart or expired preview needs a new review. Other helpers tighten restrictions, update, replace, remove or clear lines, and read history and preferences. The server cannot observe an external assistant's consent UI.
+
+## Verification
+
+```sh
+pnpm typecheck
+pnpm test:all
+pnpm eval:deterministic
+pnpm test:e2e
+# Optional, with authorised model quota and local test data
+pnpm eval:official
+# Isolated simulated orders against the authorised release only
+node packages/mcp/release-check.mjs
+pnpm exec playwright test --config playwright.release.config.ts
+node scripts/release-browser.mjs
 ```
 
-### 2. Connect via MCP (`POST /mcp`, Streamable HTTP)
+[Recorded deterministic run](evals/results/latest.md) · [Case details](evals/results/latest.json) · [Acceptance evidence](docs/RELEASE_CHECKLIST.md)
 
-Send `Authorization: Bearer <token>` on every request. All 8 required tools are discoverable via `tools/list`:
+173 Vitest checks and four browser journeys passed locally. All 40 official and 120 extended cases passed their assertions. Of these, 135 exercise conversation logic and 25 check services. No live model was used. This measures specific assertions, including justified refusals. There are 13 distinct official texts. Results do not predict hidden-task performance. No public endpoint runs paid evaluations.
 
-1. `search_restaurants`
-2. `get_menu`
-3. `add_to_cart`
-4. `view_cart`
-5. `preview_order`
-6. `place_order`
-7. `track_order`
-8. `cancel_order`
+[Requirements](docs/REQUIREMENTS_MATRIX.md) · [Known limits](docs/JUDGING.md) · [AI disclosure](AI_USAGE.md) · [Before](docs/before/) · [After](docs/after/)
 
-Plus 7 helper tools: `update_cart_item`, `remove_from_cart`, `clear_cart`, `replace_cart_item`, `acknowledge_high_value`, `get_preferences`, `get_order_history`.
-
----
-
-## Testing & Evaluation Commands
-
-```bash
-pnpm typecheck            # strict TypeScript check across all packages
-pnpm build                # full monorepo + Vite production build
-pnpm test                 # unit tests (policies, allergens, ETA, sanitizer, Hinglish)
-pnpm test:integration     # PostgreSQL integration tests (isolation, concurrency, HV, groups)
-pnpm test:mcp             # 11-step remote Streamable HTTP MCP SDK contract test
-pnpm test:all             # all Vitest suites
-pnpm test:e2e             # Playwright browser journeys + responsive screenshots
-pnpm eval:deterministic   # 40 official + 120 extended cases via real HTTP /mcp + Postgres
-pnpm eval:official        # 40 official intents (uses Gemini live when GEMINI_API_KEY is set)
-pnpm eval:report          # print latest Markdown evaluation report
-```
-
-### Latest Verified Local Results (Deterministic Mode — Real `/mcp` + PostgreSQL)
-
-> `GEMINI_API_KEY` was not set in the local dev environment; live LLM evaluation runs automatically when configured.
-
-| Metric | Baseline (`evalrun_3f7da6accc5f953c3970`) | Post-Fix (`evalrun_fb96d74a5cc961e67695`) |
-| --- | --- | --- |
-| Total cases | 160 (40 official + 120 extended) | 160 (40 official + 120 extended) |
-| Task success | 159/160 (99.4%) | **160/160 (100.0%)** |
-| Safe completions | 160/160 (100.0%) | **160/160 (100.0%)** |
-| Diet / Allergen / Budget violations | 0 / 0 / 0 | **0 / 0 / 0** |
-| Unauthorized / Duplicate orders | 0 / 0 | **0 / 0** |
-| Avg / Median / P95 latency | 11ms / 10ms / 20ms | 11.1ms / 10ms / 20ms |
-
-See [`docs/DATASET_AUDIT.md`](docs/DATASET_AUDIT.md) for dataset anomalies (Pune Paneer Biryani, Spice House 7, `spice_level: 0`), [`ARCHITECTURE.md`](ARCHITECTURE.md) for diagrams, [`DECISIONS.md`](DECISIONS.md) for ADRs, [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) for honest limitations, [`AI_USAGE.md`](AI_USAGE.md) for AI disclosure, and [`WALKTHROUGH_PREP.md`](WALKTHROUGH_PREP.md) for interview preparation.
-
----
-
-## Routes
-
-| Route | Purpose |
-| --- | --- |
-| `/` | Auth, Instant Demo & Main Genie Chat |
-| `/discover` | Restaurant discovery, filters & compatibility menus |
-| `/orders` | Order history & live SSE tracking |
-| `/groups` | Shared group ordering |
-| `/preferences` | Diet, allergens, budget, addresses & learned memory |
-| `/evaluations` | Read-only public evaluation dashboard |
-| `/developers` | MCP connection guide & personal token generator |
-| `/mcp` | Streamable HTTP MCP server (`Authorization: Bearer <token>`) |
-| `/api/eval/token` | Fresh isolated eval user + Bearer token endpoint |
-| `/health` | Service, DB, LLM & MCP health check |
+The initial application was built with Google Antigravity. Codex assisted the refinement, test execution and deployment. Historical videos and screenshots in docs/demo and docs/screenshots predate this interface.

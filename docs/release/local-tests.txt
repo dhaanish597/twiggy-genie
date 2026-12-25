@@ -1,0 +1,10 @@
+ ✓ tests/integration/safety.test.ts (70 tests) 638ms
+ ✓ tests/mcp/mcp-contract.test.ts (22 tests) 551ms
+ ✓ tests/integration/commerce.test.ts (8 tests) 444ms
+   ✓ Commerce Integration (PostgreSQL) > seeds dataset idempotently preserving official IDs  305ms
+ ✓ tests/integration/agent.test.ts (6 tests) 383ms
+ ✓ tests/unit/agent.test.ts (47 tests) 11ms
+ ✓ tests/unit/policies.test.ts (20 tests) 14ms
+ Test Files  6 passed (6)
+      Tests  173 passed (173)
+   Duration  4.46s (transform 142ms, setup 0ms, collect 1.89s, tests 2.04s, environment 0ms, prepare 129ms)

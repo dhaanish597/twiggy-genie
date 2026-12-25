@@ -1,3 +1,5 @@
+> Historical Antigravity snapshot from December 21. See the [current release document](docs/REQUIREMENTS_MATRIX.md) for the refined implementation.
+
 # Requirements Matrix
 
 | Area | Requirement | Target Weight | Implementation | Verification | Status |

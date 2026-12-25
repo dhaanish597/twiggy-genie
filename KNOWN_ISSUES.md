@@ -1,3 +1,5 @@
+> Historical Antigravity snapshot from December 21. See the [current release document](docs/RELEASE_CHECKLIST.md) for the refined implementation.
+
 # Known Issues & Limitations
 
 Tracked honestly throughout development.

@@ -1,3 +1,5 @@
+> Historical Antigravity snapshot from December 21. See the [current release document](docs/RELEASE_CHECKLIST.md) for the refined implementation.
+
 # Implementation Status
 
 Updated continuously after each verified milestone.

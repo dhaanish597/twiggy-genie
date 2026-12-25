@@ -1,0 +1,11 @@
+deterministic_parser RECOMMENDING tighten_cart,search_restaurants
+deterministic_parser EDITING_CART add_to_cart
+deterministic_parser EDITING_CART view_cart,update_cart_item
+deterministic_parser AWAITING_CONFIRMATION preview_order
+deterministic_parser ORDERED place_order
+SSE PLACED
+SSE ACCEPTED
+SSE PREPARING
+SSE OUT FOR DELIVERY
+SSE DELIVERED
+Reloaded delivered receipt

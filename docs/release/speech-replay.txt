@@ -1,0 +1,3 @@
+{ rec: true, tts: true, voices: 180 }
+Synthesis active
+Synthesis finished
