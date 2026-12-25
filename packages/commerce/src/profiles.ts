@@ -1,11 +1,5 @@
 import { serialized } from "./transactions.js";
-import {
-  CITY_CENTRES,
-  ERROR_CODES,
-  TwiggyError,
-  type City,
-  type Diet,
-} from "@twiggy/shared";
+import { CITY_CENTRES, ERROR_CODES, TwiggyError, type City, type Diet } from "@twiggy/shared";
 import {
   addresses,
   and,
@@ -58,17 +52,10 @@ export async function invalidateUserPendingConfirmations(
     );
 }
 
-export async function getUserContext(
-  db: Database,
-  userId: string,
-): Promise<ResolvedUserContext> {
+export async function getUserContext(db: Database, userId: string): Promise<ResolvedUserContext> {
   await ensureUserInitialized(db, userId);
 
-  const [prof] = await db
-    .select()
-    .from(profiles)
-    .where(eq(profiles.userId, userId))
-    .limit(1);
+  const [prof] = await db.select().from(profiles).where(eq(profiles.userId, userId)).limit(1);
 
   if (!prof) {
     throw new TwiggyError({
@@ -162,18 +149,33 @@ export const updateUserProfile = serialized(async function updateUserProfile(
       .where(and(eq(addresses.userId, userId), eq(addresses.isDefault, true)))
       .limit(1);
     if (defaultAddr && defaultAddr.city !== input.city) {
-      await db.update(addresses).set({isDefault: false}).where(eq(addresses.userId, userId));
-      const [saved] = await db.select().from(addresses)
+      await db.update(addresses).set({ isDefault: false }).where(eq(addresses.userId, userId));
+      const [saved] = await db
+        .select()
+        .from(addresses)
         .where(and(eq(addresses.userId, userId), eq(addresses.city, input.city)))
-        .orderBy(desc(addresses.updatedAt)).limit(1);
+        .orderBy(desc(addresses.updatedAt))
+        .limit(1);
       if (saved) {
-        await db.update(addresses).set({
-          isDefault: true, version: sql`${addresses.version} + 1`, updatedAt: new Date(),
-        }).where(eq(addresses.id, saved.id));
+        await db
+          .update(addresses)
+          .set({
+            isDefault: true,
+            version: sql`${addresses.version} + 1`,
+            updatedAt: new Date(),
+          })
+          .where(eq(addresses.id, saved.id));
       } else {
         await db.insert(addresses).values({
-          id: generateId("addr"), userId, label: "Default", city: input.city, line1: centre.label,
-          lat: centre.lat, lng: centre.lng, isDefault: true, version: 1,
+          id: generateId("addr"),
+          userId,
+          label: "Default",
+          city: input.city,
+          line1: centre.label,
+          lat: centre.lat,
+          lng: centre.lng,
+          isDefault: true,
+          version: 1,
         });
       }
     }
@@ -211,10 +213,7 @@ export const createUserAddress = serialized(async function createUserAddress(
   const id = generateId("addr");
 
   if (input.isDefault) {
-    await db
-      .update(addresses)
-      .set({ isDefault: false })
-      .where(eq(addresses.userId, userId));
+    await db.update(addresses).set({ isDefault: false }).where(eq(addresses.userId, userId));
   }
 
   const [created] = await db
@@ -262,10 +261,7 @@ export const setDefaultUserAddress = serialized(async function setDefaultUserAdd
     });
   }
 
-  await db
-    .update(addresses)
-    .set({ isDefault: false })
-    .where(eq(addresses.userId, userId));
+  await db.update(addresses).set({ isDefault: false }).where(eq(addresses.userId, userId));
 
   const [updated] = await db
     .update(addresses)

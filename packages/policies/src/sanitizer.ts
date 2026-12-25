@@ -129,7 +129,7 @@ export function projectDishSafe(input: {
  * Redacts tokens, secrets, and auth headers before writing logs or tool traces.
  */
 export function redactSensitiveFields<T>(value: T): T {
-  const SECRET_KEY = /(authorization|token|secret|password|apikey|api_key|cookie|credential)/i;
+  const SECRET_KEY = /(authorization|token|secret|password|apikey|api_key|cookie|credential|confirmation_id|idempotency_key)/i;
   if (value === null || value === undefined) return value;
   if (typeof value === "string") {
     return value

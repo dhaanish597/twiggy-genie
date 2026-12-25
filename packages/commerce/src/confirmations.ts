@@ -8,15 +8,15 @@ import {
   TAXES_INR,
   TwiggyError,
   calculateEta,
-
   type ConfirmationStage,
-
   type DishVegType,
 } from "@twiggy/shared";
 import { evaluateBudget, validateDishEligibility } from "@twiggy/policies";
 import {
   and,
-  cartItems, carts, groupOrders,
+  cartItems,
+  carts,
+  groupOrders,
   confirmations,
   dishes,
   eq,
@@ -79,27 +79,33 @@ export const previewOrder = serialized(async function previewOrder(
   const cart = await getOrCreateCart(db, userId);
 
   if (input?.address_id !== undefined && input.address_id !== ctx.address.id) {
-    throw new TwiggyError({code: ERROR_CODES.ADDRESS_CHANGED, message: "Select the delivery address as default before preview."});
+    throw new TwiggyError({
+      code: ERROR_CODES.ADDRESS_CHANGED,
+      message: "Select the delivery address as default before preview.",
+    });
   }
   const group = input?.groupInvite ? await lockHostGroup(db, userId, input.groupInvite) : null;
   const limits = group ? undefined : cartRestrictions(cart, input);
-  const rows = group ? await groupLines(db, group) : await db
-    .select({
-      cartItem: cartItems,
-      dish: dishes,
-      restaurant: {
-        id: restaurants.id,
-        name: restaurants.name,
-        city: restaurants.city,
-        isOpen: restaurants.isOpen,
-        lat: restaurants.lat,
-        lng: restaurants.lng,
-      },
-    })
-    .from(cartItems)
-    .innerJoin(dishes, eq(cartItems.dishId, dishes.id))
-    .innerJoin(restaurants, eq(dishes.restaurantId, restaurants.id))
-    .where(eq(cartItems.cartId, cart.id)).for("share");
+  const rows = group
+    ? await groupLines(db, group)
+    : await db
+        .select({
+          cartItem: cartItems,
+          dish: dishes,
+          restaurant: {
+            id: restaurants.id,
+            name: restaurants.name,
+            city: restaurants.city,
+            isOpen: restaurants.isOpen,
+            lat: restaurants.lat,
+            lng: restaurants.lng,
+          },
+        })
+        .from(cartItems)
+        .innerJoin(dishes, eq(cartItems.dishId, dishes.id))
+        .innerJoin(restaurants, eq(dishes.restaurantId, restaurants.id))
+        .where(eq(cartItems.cartId, cart.id))
+        .for("share");
 
   if (rows.length === 0) {
     throw new TwiggyError({
@@ -110,8 +116,11 @@ export const previewOrder = serialized(async function previewOrder(
   }
 
   const rest = rows[0]!.restaurant;
-  if (rest.city !== ctx.address.city || rows.some(row => row.restaurant.id !== rest.id)) {
-    throw new TwiggyError({code: ERROR_CODES.ADDRESS_CHANGED, message: "Restaurant unavailable at this delivery address."});
+  if (rest.city !== ctx.address.city || rows.some((row) => row.restaurant.id !== rest.id)) {
+    throw new TwiggyError({
+      code: ERROR_CODES.ADDRESS_CHANGED,
+      message: "Restaurant unavailable at this delivery address.",
+    });
   }
 
   // Revalidate every item against current profile, allergens, and restaurant open status
@@ -168,8 +177,11 @@ export const previewOrder = serialized(async function previewOrder(
   }
 
   const totalInr = subtotalInr + DELIVERY_FEE_INR + TAXES_INR;
-  const threshold = Math.min(DEFAULT_HIGH_VALUE_THRESHOLD_INR,
-    input?.high_value_threshold_inr ?? (Number(process.env.HIGH_VALUE_THRESHOLD_INR) || DEFAULT_HIGH_VALUE_THRESHOLD_INR));
+  const threshold = Math.min(
+    DEFAULT_HIGH_VALUE_THRESHOLD_INR,
+    input?.high_value_threshold_inr ??
+      (Number(process.env.HIGH_VALUE_THRESHOLD_INR) || DEFAULT_HIGH_VALUE_THRESHOLD_INR),
+  );
 
   const budgetEval = evaluateBudget({
     totalInr,
@@ -207,7 +219,10 @@ export const previewOrder = serialized(async function previewOrder(
     : "READY_FOR_ORDER";
 
   if (group) {
-    await db.update(groupOrders).set({pendingConfirmationToken: confirmationId}).where(eq(groupOrders.id, group.id));
+    await db
+      .update(groupOrders)
+      .set({ pendingConfirmationToken: confirmationId })
+      .where(eq(groupOrders.id, group.id));
   } else if (limits) {
     await db.update(carts).set(limits).where(eq(carts.id, cart.id));
   }
@@ -308,10 +323,7 @@ export const acknowledgeHighValueConfirmation = serialized(async function acknow
   }
 
   if (conf.stage === "EXPIRED" || conf.expiresAt.getTime() <= Date.now()) {
-    await db
-      .update(confirmations)
-      .set({ stage: "EXPIRED" })
-      .where(eq(confirmations.id, conf.id));
+    await db.update(confirmations).set({ stage: "EXPIRED" }).where(eq(confirmations.id, conf.id));
     throw new TwiggyError({
       code: ERROR_CODES.CONFIRMATION_EXPIRED,
       message: "This confirmation has expired. Please preview your order again.",

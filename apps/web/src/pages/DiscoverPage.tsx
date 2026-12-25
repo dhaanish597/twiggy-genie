@@ -34,30 +34,35 @@ export function DiscoverPage({
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["restaurants", searchParams.toString()],
-    queryFn: ({signal}) =>
+    queryFn: ({ signal }) =>
       apiFetch<{
         city: string;
         total_restaurants: number;
         restaurants: SafeRestaurant[];
         filter_summary: FilterSummary;
-      }>(`/api/restaurants?${searchParams.toString()}`, {signal}),
+      }>(`/api/restaurants?${searchParams.toString()}`, { signal }),
   });
 
-  const menuParams = new URLSearchParams({eligible_only: String(eligibleOnly)});
+  const menuParams = new URLSearchParams({ eligible_only: String(eligibleOnly) });
   if (Number(maxPrice) > 0) menuParams.set("max_price", maxPrice);
-  const restaurant = data?.restaurants.find(r => r.id === selectedRestId);
-  if (term && restaurant?.matching_dishes?.some(d => d.name.toLowerCase().includes(term.toLowerCase()))) {
+  const restaurant = data?.restaurants.find((r) => r.id === selectedRestId);
+  if (term && restaurant?.matching_dishes?.some((d) => d.name.toLowerCase().includes(term.toLowerCase()))) {
     menuParams.set("query", term);
   }
-  const { data: menuData, isLoading: menuLoading, isError: menuError, refetch: retryMenu } = useQuery({
+  const {
+    data: menuData,
+    isLoading: menuLoading,
+    isError: menuError,
+    refetch: retryMenu,
+  } = useQuery({
     queryKey: ["menu", selectedRestId, menuParams.toString()],
-    queryFn: ({signal}) =>
+    queryFn: ({ signal }) =>
       apiFetch<{
         restaurant: SafeRestaurant;
         dishes: SafeDish[];
         eligible_count: number;
         total_dishes: number;
-      }>(`/api/restaurants/${selectedRestId}/menu?${menuParams}`, {signal}),
+      }>(`/api/restaurants/${selectedRestId}/menu?${menuParams}`, { signal }),
     enabled: Boolean(selectedRestId),
   });
 
@@ -72,7 +77,9 @@ export function DiscoverPage({
           <ArrowLeft className="h-4 w-4" /> Back to restaurants
         </button>
 
-        {menuError ? <button onClick={() => retryMenu()}>Couldn’t open the menu. Retry</button> : menuLoading || !menuData ? (
+        {menuError ? (
+          <button onClick={() => retryMenu()}>Couldn’t open the menu. Retry</button>
+        ) : menuLoading || !menuData ? (
           <div className="space-y-3">
             <div className="h-24 rounded-2xl bg-stone-200/70 animate-pulse" />
             <div className="h-16 rounded-2xl bg-stone-200/70 animate-pulse" />
@@ -94,9 +101,12 @@ export function DiscoverPage({
                       {menuData.restaurant.rating}
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5" />~{menuData.restaurant.eta_minutes} min ({menuData.restaurant.distance_km} km)
+                      <Clock className="h-3.5 w-3.5" />~{menuData.restaurant.eta_minutes} min (
+                      {menuData.restaurant.distance_km} km)
                     </span>
-                    <span className={`font-semibold ${menuData.restaurant.is_open ? "text-emerald-700" : "text-rose-700"}`}>
+                    <span
+                      className={`font-semibold ${menuData.restaurant.is_open ? "text-emerald-700" : "text-rose-700"}`}
+                    >
                       {menuData.restaurant.is_open ? "Open now" : "Closed"}
                     </span>
                   </div>
@@ -113,9 +123,11 @@ export function DiscoverPage({
               </div>
             </div>
 
-            {(maxPrice || menuParams.has("query")) && <p className="text-sm text-stone-600">
-              Filtered menu · {menuParams.get("query")} {maxPrice && `up to ₹${maxPrice}`}
-            </p>}
+            {(maxPrice || menuParams.has("query")) && (
+              <p className="text-sm text-stone-600">
+                Filtered menu · {menuParams.get("query")} {maxPrice && `up to ₹${maxPrice}`}
+              </p>
+            )}
             {menuData.dishes.length === 0 && <p>No dishes match your filters.</p>}
             <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4">
               {menuData.dishes.map((dish) => (
@@ -125,7 +137,7 @@ export function DiscoverPage({
                     dish.eligible ? "border-[#E7DFD1]" : "border-rose-200/70 bg-rose-50/25 opacity-85"
                   }`}
                 >
-                  <DishImage name={dish.name} className="aspect-[2.3] w-full rounded-xl"/>
+                  <DishImage name={dish.name} className="aspect-[2.3] w-full rounded-xl" />
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -149,7 +161,9 @@ export function DiscoverPage({
                       {dish.eligible ? (addingDishId === dish.id ? "..." : "Add") : "Blocked"}
                     </button>
                   </div>
-                  <p className="text-xs text-stone-600">Allergens · {dish.allergens.map(formatAllergen).join(", ") || "None listed"}</p>
+                  <p className="text-xs text-stone-600">
+                    Allergens · {dish.allergens.map(formatAllergen).join(", ") || "None listed"}
+                  </p>
                   {!dish.eligible && dish.rejection_reasons.length > 0 && (
                     <div className="flex items-start gap-1.5 rounded-lg bg-rose-50 border border-rose-200 px-2.5 py-1.5 text-xs text-rose-800">
                       <ShieldAlert className="h-3.5 w-3.5 shrink-0 mt-0.5 text-rose-600" />
@@ -184,20 +198,24 @@ export function DiscoverPage({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            maxLength={120} aria-label="Search dishes or restaurants" placeholder="Search dishes or restaurants..."
+            maxLength={120}
+            aria-label="Search dishes or restaurants"
+            placeholder="Search dishes or restaurants..."
             className="w-full rounded-xl border border-[#E7DFD1] bg-white pl-9 pr-3 py-2 text-sm outline-none focus:border-[#EA580C]"
           />
         </div>
         <input
           type="number"
-          min={1} aria-label="Maximum price per dish in rupees"
+          min={1}
+          aria-label="Maximum price per dish in rupees"
           placeholder="Max ₹"
           value={maxPrice}
           onChange={(e) => setMaxPrice(e.target.value)}
           className="w-24 rounded-xl border border-[#E7DFD1] bg-white px-3 py-2 text-sm outline-none focus:border-[#EA580C]"
         />
         <select
-          aria-label="Sort restaurants" value={sort}
+          aria-label="Sort restaurants"
+          value={sort}
           onChange={(e) => setSort(e.target.value)}
           className="rounded-xl border border-[#E7DFD1] bg-white px-3 py-2 text-sm outline-none focus:border-[#EA580C]"
         >
@@ -224,7 +242,9 @@ export function DiscoverPage({
             type="button"
             onClick={() => setCuisine(cuisine === c ? "" : c)}
             className={`shrink-0 min-h-10 rounded-full px-3.5 py-1.5 text-xs font-semibold border transition ${
-              cuisine === c ? "bg-[#EA580C] text-white border-[#EA580C]" : "bg-white text-stone-600 border-[#E7DFD1]"
+              cuisine === c
+                ? "bg-[#EA580C] text-white border-[#EA580C]"
+                : "bg-white text-stone-600 border-[#E7DFD1]"
             }`}
           >
             {c}
@@ -238,11 +258,15 @@ export function DiscoverPage({
           <span>{data.filter_summary.closedRestaurantsExcluded} closed excluded</span>
           <span>{data.filter_summary.dietExcluded} diet conflicts</span>
           <span>{data.filter_summary.allergenExcluded} allergen conflicts</span>
-          <span className="font-semibold text-emerald-700">{data.filter_summary.eligibleDishesRemaining} eligible dishes</span>
+          <span className="font-semibold text-emerald-700">
+            {data.filter_summary.eligibleDishesRemaining} eligible dishes
+          </span>
         </div>
       )}
 
-      {isError ? <button onClick={() => refetch()}>Couldn’t load restaurants. Retry</button> : isLoading ? (
+      {isError ? (
+        <button onClick={() => refetch()}>Couldn’t load restaurants. Retry</button>
+      ) : isLoading ? (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,235px),1fr))] gap-4">
           {[1, 2, 3, 4, 5, 6].map((n) => (
             <div key={n} className="h-36 rounded-2xl bg-stone-200/70 animate-pulse" />
@@ -262,8 +286,10 @@ export function DiscoverPage({
               className="group text-left overflow-hidden rounded-2xl border border-[#E7DFD1] bg-white shadow-xs transition hover:shadow-md hover:border-orange-300"
             >
               <div className="relative">
-                <DishImage name={r.matching_dishes?.[0]?.name ?? ""} className="aspect-[1.8] w-full"/>
-                <span className="absolute bottom-2 left-3 rounded-md bg-white px-2 py-1 text-xs font-semibold">{r.cuisine}</span>
+                <DishImage name={r.matching_dishes?.[0]?.name ?? ""} className="aspect-[1.8] w-full" />
+                <span className="absolute bottom-2 left-3 rounded-md bg-white px-2 py-1 text-xs font-semibold">
+                  {r.cuisine}
+                </span>
               </div>
               <div className="p-4 space-y-2">
                 <div className="flex items-start justify-between gap-2">
@@ -277,9 +303,7 @@ export function DiscoverPage({
                   <span className="inline-flex items-center gap-1 tabular-nums">
                     <Clock className="h-3.5 w-3.5" />~{r.eta_minutes} min · {r.distance_km} km
                   </span>
-                  <span className="font-medium text-emerald-700">
-                    {r.eligible_dish_count} eligible
-                  </span>
+                  <span className="font-medium text-emerald-700">{r.eligible_dish_count} eligible</span>
                 </div>
               </div>
             </button>

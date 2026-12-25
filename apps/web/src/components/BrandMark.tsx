@@ -5,7 +5,9 @@ export function BrandMark({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
   return (
     <div className="flex items-center gap-2 select-none">
       <img src="/mark.svg" alt="" width={dim} height={dim} />
-      <span className={`font-display font-bold tracking-tight whitespace-nowrap ${size === "lg" ? "text-2xl" : "text-xl"}`}>
+      <span
+        className={`font-display font-bold tracking-tight whitespace-nowrap ${size === "lg" ? "text-2xl" : "text-xl"}`}
+      >
         Twiggy <span className="text-brand-dark">Genie</span>
       </span>
     </div>
@@ -19,11 +21,13 @@ export function DietDot({ vegType, jainFriendly }: { vegType: string; jainFriend
       : vegType === "egg"
         ? "border-amber-600 text-amber-600"
         : "border-rose-600 text-rose-600";
-  const fill =
-    vegType === "veg" ? "bg-emerald-600" : vegType === "egg" ? "bg-amber-600" : "bg-rose-600";
+  const fill = vegType === "veg" ? "bg-emerald-600" : vegType === "egg" ? "bg-amber-600" : "bg-rose-600";
 
   return (
-    <span className="inline-flex items-center gap-1" title={vegType === "veg" ? (jainFriendly ? "Jain-friendly Vegetarian" : "Vegetarian") : vegType}>
+    <span
+      className="inline-flex items-center gap-1"
+      title={vegType === "veg" ? (jainFriendly ? "Jain-friendly Vegetarian" : "Vegetarian") : vegType}
+    >
       <span className="sr-only">{vegType}</span>
       <span className={`inline-flex h-3.5 w-3.5 items-center justify-center rounded-[3px] border ${color}`}>
         <span className={`h-1.5 w-1.5 rounded-full ${fill}`} />
@@ -42,8 +46,13 @@ export function SpicePips({ level }: { level: number }) {
     return <span className="text-[11px] text-stone-500">No spice</span>;
   }
   return (
-    <span className="inline-flex items-center gap-0.5 text-xs text-stone-600" title={`Spice level ${level}/5`}>
-      <Flame className={`h-3.5 w-3.5 ${level >= 4 ? "text-rose-600" : level >= 3 ? "text-orange-500" : "text-amber-500"}`} />
+    <span
+      className="inline-flex items-center gap-0.5 text-xs text-stone-600"
+      title={`Spice level ${level}/5`}
+    >
+      <Flame
+        className={`h-3.5 w-3.5 ${level >= 4 ? "text-rose-600" : level >= 3 ? "text-orange-500" : "text-amber-500"}`}
+      />
       <span className="font-medium tabular-nums">{level}/5</span>
     </span>
   );

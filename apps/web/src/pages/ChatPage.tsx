@@ -3,15 +3,28 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  ArrowUp, MapPin, SlidersHorizontal, Volume2, Flame, Users, Timer,
-
+  ArrowUp,
+  MapPin,
+  SlidersHorizontal,
+  Volume2,
+  Flame,
+  Users,
+  Timer,
   ShieldCheck,
   Sparkles,
   Wrench,
   XCircle,
 } from "lucide-react";
 import { motion } from "motion/react";
-import type { ChatConstraints, FilterSummary, OrderPreview, OrderView, ProfileResponse, SafeDish, ToolTrace } from "../lib/types";
+import type {
+  ChatConstraints,
+  FilterSummary,
+  OrderPreview,
+  OrderView,
+  ProfileResponse,
+  SafeDish,
+  ToolTrace,
+} from "../lib/types";
 import { formatAllergen, formatDiet, getStoredToken } from "../lib/api";
 import { RecommendationCard } from "../components/RecommendationCard";
 import { MealPicks } from "../components/MealPicks";
@@ -34,9 +47,9 @@ export interface ChatBubble {
 }
 
 const SUGGESTIONS = [
-  {icon: Flame, text: "Bhai spicy veg ₹300 ke andar"},
-  {icon: Timer, text: "Ready in 30 minutes"},
-  {icon: Users, text: "Plan dinner for four under ₹1,000"},
+  { icon: Flame, text: "Bhai spicy veg ₹300 ke andar" },
+  { icon: Timer, text: "Ready in 30 minutes" },
+  { icon: Users, text: "Plan dinner for four under ₹1,000" },
 ];
 
 function renderBoldText(text: string) {
@@ -63,7 +76,10 @@ export function ChatPage({
   onCartUpdated,
   onOpenPreview,
   onTrackOrder,
-  llmConfigured, onEditPreferences, onDiscover,
+  llmConfigured,
+  onEditPreferences,
+  onDiscover,
+  activeOrder,
 }: {
   profile: ProfileResponse | null;
   conversationId: string | null;
@@ -76,6 +92,7 @@ export function ChatPage({
   onOpenPreview: (preview: OrderPreview) => void;
   onTrackOrder: (order: OrderView) => void;
   llmConfigured: boolean;
+  activeOrder?: OrderView;
   onEditPreferences: () => void;
   onDiscover: () => void;
 }) {
@@ -92,7 +109,8 @@ export function ChatPage({
     const stream = bottomRef.current?.parentElement;
     if (!stream || !messages.length) return;
     const recent = stream.querySelector<HTMLElement>("[data-recent]");
-    if (recent) stream.scrollTop += recent.getBoundingClientRect().top - stream.getBoundingClientRect().top - 16;
+    if (recent)
+      stream.scrollTop += recent.getBoundingClientRect().top - stream.getBoundingClientRect().top - 16;
     else stream.scrollTop = stream.scrollHeight;
   }, [messages, liveStatus]);
 
@@ -172,9 +190,9 @@ export function ChatPage({
               id: `a_${Date.now()}`,
               role: "assistant",
               content: replyText,
-              recommendedQuantities: data.recommendedQuantities as Record<string,number> | undefined,
+              recommendedQuantities: data.recommendedQuantities as Record<string, number> | undefined,
               mode: String(data.mode ?? ""),
-              activeConstraints: ((data.nextContext as {activeConstraints?: ChatConstraints})?.activeConstraints ?? data.activeConstraints) as ChatConstraints | undefined,
+              activeConstraints: data.activeConstraints as ChatConstraints | undefined,
               recommendedDishes: (data.recommendedDishes as SafeDish[]) ?? [],
               filterSummary: (data.filterSummary as FilterSummary | null) ?? null,
               preview: (data.preview as OrderPreview | null) ?? null,
@@ -218,65 +236,121 @@ export function ChatPage({
   };
 
   const composer = (
-    <form onSubmit={e => {e.preventDefault(); void sendMessage();}}
-      className="mx-auto max-w-4xl rounded-[22px] border border-stone-300 bg-white p-3 shadow-[0_6px_28px_#4f31090b] transition focus-within:border-orange-600 focus-within:ring-2 focus-within:ring-orange-100">
-      <textarea rows={2} value={input} maxLength={1800} readOnly={voice.listening}
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void sendMessage();
+      }}
+      className="mx-auto max-w-4xl rounded-[22px] border border-stone-300 bg-white p-3 shadow-[0_6px_28px_#4f31090b] transition focus-within:border-orange-600 focus-within:ring-2 focus-within:ring-orange-100"
+    >
+      <textarea
+        rows={messages.length ? 1 : 2}
+        value={input}
+        maxLength={1800}
+        readOnly={voice.listening}
         aria-label="Ask Genie in English or Hinglish"
-        onChange={e => setInput(e.target.value)}
-        onKeyDown={e => {
+        onChange={(e) => setInput(e.target.value)}
+        onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             void sendMessage();
           }
         }}
         placeholder="Ask Genie in English or Hinglish..."
-        className="block w-full resize-none rounded-lg px-2 py-1 text-base placeholder:text-stone-500"/>
+        className="block w-full resize-none rounded-lg px-2 py-1 text-base placeholder:text-stone-500"
+      />
       <div className="mt-1 flex items-center justify-between gap-1">
-        <VoiceControl voice={voice} busy={streaming}/>
-        <button type="submit" disabled={streaming || voice.listening || !input.trim()} aria-label="Send message"
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-dark text-white transition hover:bg-orange-900 disabled:bg-stone-200 disabled:text-stone-600">
-          <ArrowUp size={22}/>
+        <VoiceControl voice={voice} busy={streaming} />
+        <button
+          type="submit"
+          disabled={streaming || voice.listening || !input.trim()}
+          aria-label="Send message"
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-dark text-white transition hover:bg-orange-900 disabled:bg-stone-200 disabled:text-stone-600"
+        >
+          <ArrowUp size={22} />
         </button>
       </div>
-      {(voice.notice || voice.listening) && <p role="status" className="px-2 pt-2 text-xs text-stone-700">
-        {voice.listening ? "Listening… Review your words before sending." : voice.notice}
-      </p>}
+      {(voice.notice || voice.listening) && (
+        <p role="status" className="px-2 pt-2 text-xs text-stone-700">
+          {voice.listening ? "Listening… Review your words before sending." : voice.notice}
+        </p>
+      )}
     </form>
   );
 
   return (
     <div className="flex h-full flex-col">
       <header className="flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-sand bg-white px-4 sm:min-h-16 sm:px-7">
-        <button onClick={onEditPreferences} className="inline-flex min-h-10 shrink-0 items-center gap-1.5 text-sm font-bold">
-          <MapPin size={17} className="text-brand-dark" />{profile?.profile.city ?? "Location"}<ChevronDown size={14}/>
+        <button
+          onClick={onEditPreferences}
+          className="inline-flex min-h-10 shrink-0 items-center gap-1.5 text-sm font-bold"
+        >
+          <MapPin size={17} className="text-brand-dark" />
+          {profile?.profile.city ?? "Location"}
+          <ChevronDown size={14} />
         </button>
-        {profile && <button onClick={onEditPreferences} aria-label="Edit food preferences"
-          className="inline-flex min-h-10 min-w-0 items-center gap-2 text-xs font-semibold text-emerald-800">
-          <ShieldCheck size={16} className="shrink-0"/>
-          <span className="truncate">{formatDiet(profile.profile.diet)}
-            {profile.profile.allergens.length ? " · Avoid " + profile.profile.allergens.map(formatAllergen).join(", ") : ""}
-            {profile.profile.defaultBudgetInr ? " · ₹" + profile.profile.defaultBudgetInr : ""}</span>
-          <SlidersHorizontal size={15} className="shrink-0"/>
-        </button>}
+        {profile && (
+          <button
+            onClick={onEditPreferences}
+            aria-label="Edit food preferences"
+            className="inline-flex min-h-10 min-w-0 items-center gap-2 text-xs font-semibold text-emerald-800"
+          >
+            <ShieldCheck size={16} className="shrink-0" />
+            <span className="truncate">
+              {formatDiet(profile.profile.diet)}
+              {profile.profile.allergens.length
+                ? " · Avoid " + profile.profile.allergens.map(formatAllergen).join(", ")
+                : ""}
+              {profile.profile.defaultBudgetInr ? " · ₹" + profile.profile.defaultBudgetInr : ""}
+            </span>
+            <SlidersHorizontal size={15} className="shrink-0" />
+          </button>
+        )}
       </header>
+      {activeOrder && (
+        <button
+          onClick={() => onTrackOrder(activeOrder)}
+          className="flex min-h-11 items-center justify-between gap-3 bg-emerald-50 px-5 text-xs font-semibold text-emerald-900"
+        >
+          <span aria-live="polite" className="truncate">
+            {activeOrder.restaurant_name} · {activeOrder.status.replaceAll("_", " ").toLowerCase()}
+          </span>
+          <span className="shrink-0">Track order →</span>
+        </button>
+      )}
 
       <div className="flex-1 space-y-6 overflow-y-auto px-4 py-5 sm:px-7 sm:py-7">
         {messages.length === 0 ? (
           <div className="mx-auto max-w-4xl pb-4 sm:pt-4">
             <p className="mb-2 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.12em] text-brand-dark">
-              <Sparkles size={16}/> {llmConfigured ? "Ask Genie" : "Genie · Guided mode"}
+              <Sparkles size={16} /> {llmConfigured ? "Ask Genie" : "Genie · Guided mode"}
             </p>
-            <h1 className="mb-5 font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">What are you craving today?</h1>
+            <h1 className="mb-5 font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
+              What are you craving today?
+            </h1>
             {composer}
             <div className="mt-4 flex flex-wrap gap-2">
-              {SUGGESTIONS.map(({text,icon:Icon}) => (
-                <button key={text} type="button" onClick={() => sendMessage(text)} disabled={voice.listening}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-full border border-sand bg-white px-3 text-left text-xs font-semibold hover:border-orange-400 hover:text-brand-dark">
-                  <Icon size={15} className="shrink-0 text-brand-dark"/>{text}
+              {SUGGESTIONS.map(({ text, icon: Icon }) => (
+                <button
+                  key={text}
+                  type="button"
+                  onClick={() => sendMessage(text)}
+                  disabled={voice.listening}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-full border border-sand bg-white px-3 text-left text-xs font-semibold hover:border-orange-400 hover:text-brand-dark"
+                >
+                  <Icon size={15} className="shrink-0 text-brand-dark" />
+                  {text}
                 </button>
               ))}
             </div>
-            {profile && <MealPicks profile={profile} onAdd={onAddToCart} adding={addingDishId} onDiscover={onDiscover}/>}
+            {profile && (
+              <MealPicks
+                profile={profile}
+                onAdd={onAddToCart}
+                adding={addingDishId}
+                onDiscover={onDiscover}
+              />
+            )}
           </div>
         ) : (
           messages.map((msg, index) => (
@@ -287,7 +361,9 @@ export function ChatPage({
               animate={{ opacity: 1, y: 0 }}
               className={`mx-auto max-w-4xl flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
             >
-              <div className={`min-w-0 max-w-full space-y-3 wrap-anywhere ${msg.role === "user" ? "items-end" : "items-start"}`}>
+              <div
+                className={`min-w-0 max-w-full space-y-3 wrap-anywhere ${msg.role === "user" ? "items-end" : "items-start"}`}
+              >
                 <div
                   className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                     msg.role === "user"
@@ -298,28 +374,45 @@ export function ChatPage({
                   {msg.role === "user" ? msg.content : renderBoldText(msg.content)}
                 </div>
 
-                {msg.role === "assistant" && <button aria-label="Replay response" disabled={voice.listening} onClick={() => voice.speak(msg.content)}
-                  className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-brand-dark">
-                  <Volume2 size={15}/> Listen
-                </button>}
+                {msg.role === "assistant" && (
+                  <button
+                    aria-label="Replay response"
+                    disabled={voice.listening}
+                    onClick={() => voice.speak(msg.content)}
+                    className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-brand-dark"
+                  >
+                    <Volume2 size={15} /> Listen
+                  </button>
+                )}
 
                 {/* Explainable recommendation cards */}
                 {msg.recommendedDishes && msg.recommendedDishes.length > 0 && (
                   <div className="grid grid-cols-1 md:grid-cols-2 items-start gap-3 w-full">
                     {msg.recommendedDishes.map((dish) => {
-                      const portions = msg.recommendedQuantities?.[dish.id] ?? (msg.activeConstraints?.plan ? 1 : msg.activeConstraints?.servings ?? 1);
+                      const portions =
+                        msg.recommendedQuantities?.[dish.id] ??
+                        (msg.activeConstraints?.plan ? 1 : (msg.activeConstraints?.servings ?? 1));
                       return (
-                      <RecommendationCard
-                        key={dish.id}
-                        dish={dish}
-                        portions={portions}
-                        filterSummary={msg.filterSummary}
-                        onAddToCart={(d) => onAddToCart(d, messages.at(-1)?.activeConstraints ?? msg.activeConstraints, portions)}
-                        onDouble={() => onAddToCart(dish, messages.at(-1)?.activeConstraints ?? msg.activeConstraints, 2)}
-                        addingDishId={streaming ? "busy" : addingDishId}
-                        onQuickAction={(q) => sendMessage(q)}
-                      />
-                    )})}
+                        <RecommendationCard
+                          key={dish.id}
+                          dish={dish}
+                          portions={portions}
+                          filterSummary={msg.filterSummary}
+                          onAddToCart={(d) =>
+                            onAddToCart(
+                              d,
+                              messages.at(-1)?.activeConstraints ?? msg.activeConstraints,
+                              portions,
+                            )
+                          }
+                          onDouble={() =>
+                            onAddToCart(dish, messages.at(-1)?.activeConstraints ?? msg.activeConstraints, 2)
+                          }
+                          addingDishId={streaming ? "busy" : addingDishId}
+                          onQuickAction={(q) => sendMessage(q)}
+                        />
+                      );
+                    })}
                   </div>
                 )}
 
@@ -373,13 +466,20 @@ export function ChatPage({
                       {msg.traces.length} MCP tool call{msg.traces.length > 1 ? "s" : ""}
                       {msg.latencyMs !== undefined ? ` · ${msg.latencyMs} ms` : ""}
                       {msg.mode === "deterministic_parser" ? " · Offline parser" : ""}
-                      {expandedTraceId === msg.id ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                      {expandedTraceId === msg.id ? (
+                        <ChevronUp className="h-3 w-3" />
+                      ) : (
+                        <ChevronDown className="h-3 w-3" />
+                      )}
                     </button>
 
                     {expandedTraceId === msg.id && (
                       <div className="mt-2 space-y-1.5 rounded-xl border border-[#E7DFD1] bg-[#FAF8F4] p-2.5 font-mono text-[10px]">
                         {msg.traces.map((t, i) => (
-                          <div key={`${t.toolName}-${i}`} className="flex items-start justify-between gap-2 border-b border-stone-200/70 pb-1.5 last:border-b-0 last:pb-0">
+                          <div
+                            key={`${t.toolName}-${i}`}
+                            className="flex items-start justify-between gap-2 border-b border-stone-200/70 pb-1.5 last:border-b-0 last:pb-0"
+                          >
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">
                                 {t.success ? (

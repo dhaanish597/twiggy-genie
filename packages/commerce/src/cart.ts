@@ -75,11 +75,7 @@ export interface CartView {
 }
 
 export async function getOrCreateCart(db: Database, userId: string) {
-  const existing = await db
-    .select()
-    .from(carts)
-    .where(eq(carts.userId, userId))
-    .limit(1);
+  const existing = await db.select().from(carts).where(eq(carts.userId, userId)).limit(1);
   if (existing[0]) return existing[0];
 
   const [created] = await db
@@ -93,11 +89,7 @@ export async function getOrCreateCart(db: Database, userId: string) {
     .returning();
 
   if (created) return created;
-  const [reread] = await db
-    .select()
-    .from(carts)
-    .where(eq(carts.userId, userId))
-    .limit(1);
+  const [reread] = await db.select().from(carts).where(eq(carts.userId, userId)).limit(1);
   return reread!;
 }
 
@@ -116,14 +108,19 @@ export function cartRestrictions(cart: typeof carts.$inferSelect, input?: CartRe
     try {
       requested = normalizeDiet(input.session_diet);
     } catch {
-      throw new TwiggyError({code: ERROR_CODES.VALIDATION_ERROR, message: "Unsupported dietary restriction."});
+      throw new TwiggyError({
+        code: ERROR_CODES.VALIDATION_ERROR,
+        message: "Unsupported dietary restriction.",
+      });
     }
   }
   return {
     sessionDiet: oldDiet ? strictestDiet(oldDiet, requested) : requested,
     sessionAllergens: mergeAllergens(cart.sessionAllergens, input?.session_allergens),
-    explicitMaxBudgetInr: input?.max_budget_inr === undefined ? cart.explicitMaxBudgetInr
-      : Math.min(cart.explicitMaxBudgetInr ?? Infinity, input.max_budget_inr),
+    explicitMaxBudgetInr:
+      input?.max_budget_inr === undefined
+        ? cart.explicitMaxBudgetInr
+        : Math.min(cart.explicitMaxBudgetInr ?? Infinity, input.max_budget_inr),
   };
 }
 
@@ -153,7 +150,8 @@ export async function viewCart(
     .from(cartItems)
     .innerJoin(dishes, eq(cartItems.dishId, dishes.id))
     .innerJoin(restaurants, eq(dishes.restaurantId, restaurants.id))
-    .where(eq(cartItems.cartId, cart.id)).orderBy(cartItems.createdAt, cartItems.id);
+    .where(eq(cartItems.cartId, cart.id))
+    .orderBy(cartItems.createdAt, cartItems.id);
 
   let subtotalInr = 0;
   let itemCount = 0;
@@ -183,7 +181,10 @@ export async function viewCart(
     });
     if (row.restaurant.city !== ctx.address.city || row.restaurant.id !== cart.restaurantId) {
       decision.allowed = false;
-      decision.rejections.push({code: ERROR_CODES.ADDRESS_CHANGED, message: "Dish unavailable at the current delivery address."});
+      decision.rejections.push({
+        code: ERROR_CODES.ADDRESS_CHANGED,
+        message: "Dish unavailable at the current delivery address.",
+      });
     }
     if (!decision.allowed) allEligible = false;
 
@@ -262,78 +263,125 @@ export async function viewCart(
 }
 
 async function changeQuantity(
-  db: Database, userId: string, input: CartRestrictions & { dish_id: string; quantity: number }, mode: "add" | "set",
+  db: Database,
+  userId: string,
+  input: CartRestrictions & { dish_id: string; quantity: number },
+  mode: "add" | "set",
 ): Promise<CartView> {
   const cart = await getOrCreateCart(db, userId);
   const limits = cartRestrictions(cart, input);
   const ctx = await getUserContext(db, userId);
-  const [row] = await db.select({dish: dishes, restaurant: restaurants}).from(dishes)
+  const [row] = await db
+    .select({ dish: dishes, restaurant: restaurants })
+    .from(dishes)
     .innerJoin(restaurants, eq(dishes.restaurantId, restaurants.id))
-    .where(eq(dishes.id, input.dish_id)).for("share");
-  if (!row) throw new TwiggyError({code: ERROR_CODES.DISH_NOT_FOUND, message: "Dish not found.", httpStatus: 404});
+    .where(eq(dishes.id, input.dish_id))
+    .for("share");
+  if (!row)
+    throw new TwiggyError({ code: ERROR_CODES.DISH_NOT_FOUND, message: "Dish not found.", httpStatus: 404 });
   const { dish, restaurant } = row;
   const decision = validateDishEligibility({
-    profile: ctx.profile, dish: {...dish, vegType: dish.vegType as DishVegType}, restaurant, ...limits,
+    profile: ctx.profile,
+    dish: { ...dish, vegType: dish.vegType as DishVegType },
+    restaurant,
+    ...limits,
   });
   if (!decision.allowed) {
     throw new TwiggyError({
       code: decision.rejections[0]!.code,
-      message: decision.rejections.map(r => r.message).join(" "),
+      message: decision.rejections.map((r) => r.message).join(" "),
       details: { dish_id: dish.id, rejections: decision.rejections },
     });
   }
   if (restaurant.city !== ctx.address.city) {
-    throw new TwiggyError({code: ERROR_CODES.ADDRESS_CHANGED, message: "Restaurant outside your delivery city. Change your address first."});
+    throw new TwiggyError({
+      code: ERROR_CODES.ADDRESS_CHANGED,
+      message: "Restaurant outside your delivery city. Change your address first.",
+    });
   }
   if (cart.restaurantId && cart.restaurantId !== restaurant.id) {
-    throw new TwiggyError({code: ERROR_CODES.MULTI_RESTAURANT_CART_CONFLICT, httpStatus: 409,
-      message: "Your cart contains dishes from another restaurant. Clear it before switching."});
+    throw new TwiggyError({
+      code: ERROR_CODES.MULTI_RESTAURANT_CART_CONFLICT,
+      httpStatus: 409,
+      message: "Your cart contains dishes from another restaurant. Clear it before switching.",
+    });
   }
-  const [existing] = await db.select().from(cartItems)
+  const [existing] = await db
+    .select()
+    .from(cartItems)
     .where(and(eq(cartItems.cartId, cart.id), eq(cartItems.dishId, dish.id)));
   if (mode === "set" && !existing) {
-    throw new TwiggyError({code: ERROR_CODES.NOT_FOUND, message: "Dish is not in your cart.", httpStatus: 404});
+    throw new TwiggyError({
+      code: ERROR_CODES.NOT_FOUND,
+      message: "Dish is not in your cart.",
+      httpStatus: 404,
+    });
   }
-  const quantity = input.quantity + (mode === "add" ? existing?.quantity ?? 0 : 0);
+  const quantity = input.quantity + (mode === "add" ? (existing?.quantity ?? 0) : 0);
   if (!Number.isInteger(input.quantity) || input.quantity < 1 || quantity > MAX_ITEM_QUANTITY) {
-    throw new TwiggyError({code: ERROR_CODES.INVALID_QUANTITY, message: `Quantity must be between 1 and ${MAX_ITEM_QUANTITY}.`});
+    throw new TwiggyError({
+      code: ERROR_CODES.INVALID_QUANTITY,
+      message: `Quantity must be between 1 and ${MAX_ITEM_QUANTITY}.`,
+    });
   }
   if (existing) {
-    await db.update(cartItems).set({ quantity, unitPriceSnapshot: dish.price, updatedAt: new Date() })
+    await db
+      .update(cartItems)
+      .set({ quantity, unitPriceSnapshot: dish.price, updatedAt: new Date() })
       .where(eq(cartItems.id, existing.id));
   } else {
     await db.insert(cartItems).values({
-      id: generateId("ci"), cartId: cart.id, dishId: dish.id, quantity, unitPriceSnapshot: dish.price,
+      id: generateId("ci"),
+      cartId: cart.id,
+      dishId: dish.id,
+      quantity,
+      unitPriceSnapshot: dish.price,
     });
   }
-  await db.update(carts).set({
-    ...limits, restaurantId: restaurant.id, version: sql`${carts.version} + 1`, updatedAt: new Date(),
-  }).where(eq(carts.id, cart.id));
+  await db
+    .update(carts)
+    .set({
+      ...limits,
+      restaurantId: restaurant.id,
+      version: sql`${carts.version} + 1`,
+      updatedAt: new Date(),
+    })
+    .where(eq(carts.id, cart.id));
   // Validate the whole projected basket. Throwing rolls back the complete edit.
   const view = await viewCart(db, userId);
   if (view.budget.exceeds_explicit_max) {
-    throw new TwiggyError({ code: ERROR_CODES.BUDGET_EXCEEDED,
-      message: `Total ₹${view.total_inr} exceeds your limit of ₹${limits.explicitMaxBudgetInr}.` });
+    throw new TwiggyError({
+      code: ERROR_CODES.BUDGET_EXCEEDED,
+      message: `Total ₹${view.total_inr} exceeds your limit of ₹${limits.explicitMaxBudgetInr}.`,
+    });
   }
   if (!view.all_items_eligible) {
-    const reason = view.items.find(item => !item.eligible)!.rejection_reasons[0]!;
-    throw new TwiggyError({code: reason.startsWith("ALLERGEN") ? ERROR_CODES.ALLERGEN_CONFLICT : ERROR_CODES.DIET_CONFLICT,
-      message: reason});
+    const reason = view.items.find((item) => !item.eligible)!.rejection_reasons[0]!;
+    throw new TwiggyError({
+      code: reason.startsWith("ALLERGEN") ? ERROR_CODES.ALLERGEN_CONFLICT : ERROR_CODES.DIET_CONFLICT,
+      message: reason,
+    });
   }
   await invalidateUserPendingConfirmations(db, userId, "CART_CHANGED");
   return view;
 }
 
 export const addToCart = serialized(async function addToCart(
-  db: Database, userId: string, input: CartRestrictions & {dish_id: string; quantity?: number},
+  db: Database,
+  userId: string,
+  input: CartRestrictions & { dish_id: string; quantity?: number },
 ) {
-  return changeQuantity(db, userId, {...input, quantity: input.quantity ?? 1}, "add");
+  return changeQuantity(db, userId, { ...input, quantity: input.quantity ?? 1 }, "add");
 });
 
 export const updateCartItem = serialized(async function updateCartItem(
-  db: Database, userId: string, input: CartRestrictions & {dish_id: string; quantity: number},
+  db: Database,
+  userId: string,
+  input: CartRestrictions & { dish_id: string; quantity: number },
 ) {
-  return input.quantity === 0 ? removeFromCart(db, userId, input.dish_id) : changeQuantity(db, userId, input, "set");
+  return input.quantity === 0
+    ? removeFromCart(db, userId, input.dish_id)
+    : changeQuantity(db, userId, input, "set");
 });
 
 export const removeFromCart = serialized(async function removeFromCart(
@@ -343,9 +391,7 @@ export const removeFromCart = serialized(async function removeFromCart(
   replacing = false,
 ): Promise<CartView> {
   const cart = await getOrCreateCart(db, userId);
-  await db
-    .delete(cartItems)
-    .where(and(eq(cartItems.cartId, cart.id), eq(cartItems.dishId, dishId)));
+  await db.delete(cartItems).where(and(eq(cartItems.cartId, cart.id), eq(cartItems.dishId, dishId)));
 
   const remaining = await db
     .select({ id: cartItems.id })
@@ -357,7 +403,9 @@ export const removeFromCart = serialized(async function removeFromCart(
     .update(carts)
     .set({
       restaurantId: remaining.length > 0 ? cart.restaurantId : null,
-      ...(!remaining.length && !replacing ? {sessionDiet: null, sessionAllergens: [], explicitMaxBudgetInr: null} : {}),
+      ...(!remaining.length && !replacing
+        ? { sessionDiet: null, sessionAllergens: [], explicitMaxBudgetInr: null }
+        : {}),
       version: sql`${carts.version} + 1`,
       updatedAt: new Date(),
     })
@@ -405,7 +453,10 @@ export const replaceCartItem = serialized(async function replaceCartItem(
   });
 });
 
-export const clearCart = serialized(async function clearCart(db: Database, userId: string): Promise<CartView> {
+export const clearCart = serialized(async function clearCart(
+  db: Database,
+  userId: string,
+): Promise<CartView> {
   const cart = await getOrCreateCart(db, userId);
   await db.delete(cartItems).where(eq(cartItems.cartId, cart.id));
   await db

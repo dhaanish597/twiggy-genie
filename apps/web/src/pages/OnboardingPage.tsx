@@ -30,7 +30,7 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
         }),
       });
       onComplete();
-    } catch(err) {
+    } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save profile.");
     } finally {
       setSaving(false);
@@ -42,7 +42,9 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
       <div className="w-full max-w-xl rounded-3xl border border-[#E7DFD1] bg-white p-6 sm:p-10 shadow-sm space-y-6">
         <BrandMark />
         <div>
-          <h1 className="font-display text-2xl font-semibold text-[#1C1917]">Personalise your food safety rules</h1>
+          <h1 className="font-display text-2xl font-semibold text-[#1C1917]">
+            Personalise your food safety rules
+          </h1>
           <p className="mt-1 text-sm text-stone-500">
             Genie checks these preferences against the menu when you search, add dishes and check out.
           </p>
@@ -57,7 +59,8 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
               <button
                 key={c}
                 type="button"
-                aria-pressed={city === c} onClick={() => setCity(c)}
+                aria-pressed={city === c}
+                onClick={() => setCity(c)}
                 className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                   city === c
                     ? "border-[#EA580C] bg-[#FFF7ED] text-[#C2410C]"
@@ -79,7 +82,8 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
               <button
                 key={d}
                 type="button"
-                aria-pressed={diet === d} onClick={() => setDiet(d)}
+                aria-pressed={diet === d}
+                onClick={() => setDiet(d)}
                 className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                   diet === d
                     ? "border-emerald-600 bg-emerald-50 text-emerald-800"
@@ -93,7 +97,9 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
         </div>
 
         <div className="space-y-2">
-          <label className="text-xs font-semibold uppercase tracking-wide text-stone-500">Allergens to avoid</label>
+          <label className="text-xs font-semibold uppercase tracking-wide text-stone-500">
+            Allergens to avoid
+          </label>
           <div className="flex flex-wrap gap-2">
             {ALLERGENS.map((a) => {
               const active = allergens.includes(a);
@@ -101,7 +107,8 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
                 <button
                   key={a}
                   type="button"
-                  aria-pressed={active} onClick={() => toggleAllergen(a)}
+                  aria-pressed={active}
+                  onClick={() => toggleAllergen(a)}
                   className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
                     active
                       ? "border-rose-400 bg-rose-50 text-rose-800"
@@ -121,18 +128,24 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
           </label>
           <input
             type="number"
-            aria-label="Default meal budget in rupees" min={1}
+            aria-label="Default meal budget in rupees"
+            min={1}
             max={50000}
             value={budget}
             onChange={(e) => setBudget(e.target.value)}
             className="w-40 rounded-xl border border-[#E7DFD1] bg-[#FAF8F4] px-3.5 py-2 text-sm font-medium outline-none focus:border-[#EA580C]"
           />
           <p className="text-[11px] text-stone-400">
-            Genie will ask before exceeding your default budget, and always double-confirm orders above ₹2,000.
+            Genie will ask before exceeding your default budget, and always double-confirm orders above
+            ₹2,000.
           </p>
         </div>
 
-        {error && <p role="alert" className="text-sm text-rose-800">{error}</p>}
+        {error && (
+          <p role="alert" className="text-sm text-rose-800">
+            {error}
+          </p>
+        )}
         <button
           type="button"
           disabled={saving}

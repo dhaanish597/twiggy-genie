@@ -4,8 +4,7 @@ import { createDatabase, type Database } from "@twiggy/database";
 import { connectTwiggyMcpClient, REQUIRED_MCP_TOOLS } from "@twiggy/mcp";
 import { createApp } from "../../apps/server/src/app.js";
 
-const TEST_DB_URL =
-  process.env.TEST_DATABASE_URL ?? "postgresql://dhaanish@localhost:5432/twiggy_genie_test";
+const TEST_DB_URL = process.env.TEST_DATABASE_URL ?? "postgresql://dhaanish@localhost:5432/twiggy_genie_test";
 
 let server: http.Server;
 let baseUrl: string;
@@ -155,4 +154,104 @@ describe("Remote Streamable HTTP MCP End-to-End Contract", () => {
       await mcp.close();
     }
   });
+});
+
+async function issue(profile: object) {
+  return fetch(baseUrl + "/api/eval/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(profile),
+  });
+}
+
+async function freshClient(diet = "veg") {
+  const response = await issue({ diet, allergens: ["peanut"], city: "Bengaluru", budget: 500 });
+  expect(response.status).toBe(201);
+  const { token } = (await response.json()) as { token: string };
+  return connectTwiggyMcpClient({ mcpUrl: baseUrl + "/mcp", bearerToken: token });
+}
+
+it.each(["veg", "eggetarian", "nonveg", "jain"])(
+  "returns isolated %s preferences via real SDK",
+  async (diet) => {
+    const mcp = await freshClient(diet);
+    try {
+      const result = await mcp.callToolJson("get_preferences");
+      expect(result.ok).toBe(true);
+      expect(result.data.profile).toMatchObject({
+        diet,
+        allergens: ["peanut"],
+        city: "Bengaluru",
+        defaultBudgetInr: 500,
+      });
+    } finally {
+      await mcp.close();
+    }
+  },
+);
+
+it.each([
+  ["negative budget", { budget: -1 }],
+  ["unsupported diet", { diet: "unknown" }],
+  ["unknown city", { city: "Atlantis" }],
+  ["malformed allergens", { allergens: ["peanut", false] }],
+] as const)("rejects %s during evaluation provisioning", async (_, body) => {
+  expect((await issue(body)).status).toBe(400);
+});
+
+it.each([
+  ["add_to_cart", { dish_id: "D0001", quantity: 0 }],
+  ["update_cart_item", { dish_id: "D0001", quantity: 1.5 }],
+  ["replace_cart_item", { old_dish_id: "D0001" }],
+  ["get_menu", {}],
+  ["preview_order", { max_budget_inr: -10 }],
+  ["place_order", {}],
+  ["acknowledge_high_value", {}],
+  ["track_order", {}],
+  ["cancel_order", {}],
+  ["search_restaurants", { portions: 51 }],
+] as const)("rejects malformed %s without side effects", async (name, args) => {
+  const mcp = await freshClient();
+  try {
+    const result = await mcp.client.callTool({ name, arguments: args });
+    expect(result.isError).toBe(true);
+    expect((await mcp.callToolJson("view_cart")).data.item_count).toBe(0);
+    expect((await mcp.callToolJson("get_order_history")).data.count).toBe(0);
+  } finally {
+    await mcp.close();
+  }
+});
+
+it("keeps identical profiles isolated across simultaneous SDK clients", async () => {
+  const [a, b] = await Promise.all([freshClient(), freshClient()]);
+  try {
+    expect((await a.callToolJson("add_to_cart", { dish_id: "D0001" })).ok).toBe(true);
+    const preview = await a.callToolJson("preview_order");
+    const denied = await b.callToolJson("place_order", { confirmation_id: preview.data.confirmation_id });
+    expect(denied.ok).toBe(false);
+    expect(denied.data.error).toMatchObject({ code: "FORBIDDEN" });
+    expect((await b.callToolJson("view_cart")).data.item_count).toBe(0);
+    expect((await a.callToolJson("view_cart")).data.item_count).toBe(1);
+  } finally {
+    await Promise.all([a.close(), b.close()]);
+  }
+});
+
+it("validates shared cart helper schemas end-to-end before clearing the basket", async () => {
+  const mcp = await freshClient();
+  try {
+    await mcp.callToolJson("add_to_cart", { dish_id: "D0001" });
+    const replaced = await mcp.callToolJson("replace_cart_item", {
+      old_dish_id: "D0001",
+      new_dish_id: "D0005",
+    });
+    expect(replaced.data.total_inr).toBe(286);
+    const updated = await mcp.callToolJson("update_cart_item", { dish_id: "D0005", quantity: 2 });
+    expect(updated.data.total_inr).toBe(572);
+    expect((await mcp.callToolJson("remove_from_cart", { dish_id: "D0005" })).data.item_count).toBe(0);
+    await mcp.callToolJson("add_to_cart", { dish_id: "D0001" });
+    expect((await mcp.callToolJson("clear_cart")).data.total_inr).toBe(0);
+  } finally {
+    await mcp.close();
+  }
 });

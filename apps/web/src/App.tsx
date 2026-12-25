@@ -17,7 +17,14 @@ import {
 } from "lucide-react";
 import { apiFetch, getStoredToken, setStoredToken } from "./lib/api";
 import { Dialog } from "./components/Dialog";
-import type { ChatConstraints, CartView, OrderPreview, OrderView, ProfileResponse, SafeDish } from "./lib/types";
+import type {
+  ChatConstraints,
+  CartView,
+  OrderPreview,
+  OrderView,
+  ProfileResponse,
+  SafeDish,
+} from "./lib/types";
 import { BrandMark } from "./components/BrandMark";
 import { CartPanel } from "./components/CartPanel";
 import { CheckoutModal } from "./components/CheckoutModal";
@@ -76,11 +83,13 @@ export default function App() {
   };
 
   const navigate = (next: RouteKey) => {
+    setToast(null);
     setRoute(next);
     setMobileCartOpen(false);
     setMobileMenuOpen(false);
     const nextPath = next === "chat" ? "/" : `/${next}`;
-    const invite = next === "groups" && new URLSearchParams(location.search).has("group") ? location.search : "";
+    const invite =
+      next === "groups" && new URLSearchParams(location.search).has("group") ? location.search : "";
     if (window.location.pathname !== nextPath) {
       window.history.pushState({}, "", nextPath + invite);
     }
@@ -93,7 +102,7 @@ export default function App() {
 
   const checkSession = async () => {
     try {
-      if (!getStoredToken() && !await apiFetch("/api/auth/get-session")) {
+      if (!getStoredToken() && !(await apiFetch("/api/auth/get-session"))) {
         setAuthenticated(false);
         return;
       }
@@ -117,7 +126,10 @@ export default function App() {
       setRoute(getInitialRoute());
     };
     window.addEventListener("popstate", back);
-    return () => { window.removeEventListener("popstate", back); clearTimeout(toastTimer.current); };
+    return () => {
+      window.removeEventListener("popstate", back);
+      clearTimeout(toastTimer.current);
+    };
   }, []);
 
   const { data: profile } = useQuery({
@@ -132,9 +144,21 @@ export default function App() {
     enabled: authenticated,
   });
 
+  const { data: orderData } = useQuery({
+    queryKey: ["orders"],
+    queryFn: ({ signal }) => apiFetch<{ orders: OrderView[] }>("/api/orders", { signal }),
+    enabled: authenticated && route === "chat" && !trackingOrder,
+    refetchInterval: (query) =>
+      query.state.data?.orders.some((o) => !["DELIVERED", "CANCELLED"].includes(o.status)) ? 8000 : false,
+  });
+  const activeOrder = orderData?.orders.find((o) => !["DELIVERED", "CANCELLED"].includes(o.status));
+
   const { data: conversationsData } = useQuery({
     queryKey: ["conversations"],
-    queryFn: () => apiFetch<{ conversations: Array<{ id: string; title: string; updatedAt: string }> }>("/api/conversations"),
+    queryFn: () =>
+      apiFetch<{ conversations: Array<{ id: string; title: string; updatedAt: string }> }>(
+        "/api/conversations",
+      ),
     enabled: authenticated,
   });
 
@@ -167,6 +191,7 @@ export default function App() {
   const handleAddToCart = async (dish: SafeDish, rules?: ChatConstraints, quantity = 1) => {
     if (addingDishId || cartBusy) return;
     setAddingDishId(dish.id);
+    setToast(null);
     try {
       const updated = await apiFetch<CartView>("/api/cart/items", {
         method: "POST",
@@ -201,7 +226,7 @@ export default function App() {
     try {
       const updated = await apiFetch<CartView>("/api/cart", { method: "DELETE" });
       qc.setQueryData(["cart"], updated);
-      showToast("Cart cleared");
+      setToast(null);
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Could not clear cart", "err");
     } finally {
@@ -213,7 +238,11 @@ export default function App() {
     setCartBusy(true);
     setCheckoutError(null);
     try {
-      const preview = await apiFetch<OrderPreview>("/api/orders/preview", { method: "POST", body: JSON.stringify(cartRules(latest)) });
+      const preview = await apiFetch<OrderPreview>("/api/orders/preview", {
+        method: "POST",
+        body: JSON.stringify(cartRules(latest)),
+      });
+      setToast(null);
       setActivePreview(preview);
       setMobileCartOpen(false);
     } catch (err) {
@@ -254,7 +283,7 @@ export default function App() {
       qc.invalidateQueries({ queryKey: ["cart"] });
       qc.invalidateQueries({ queryKey: ["orders"] });
       qc.invalidateQueries({ queryKey: ["profile"] });
-      showToast("Order placed");
+      setToast(null);
     } catch (err) {
       setCheckoutError(err instanceof Error ? err.message : "Could not place order");
     } finally {
@@ -271,7 +300,7 @@ export default function App() {
       });
       setTrackingOrder(updated);
       qc.invalidateQueries({ queryKey: ["orders"] });
-      showToast("Order cancelled");
+      setToast(null);
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Cannot cancel order", "err");
     } finally {
@@ -284,15 +313,26 @@ export default function App() {
     return (
       <div className="min-h-screen bg-[#FAF8F4] flex flex-col">
         <header className="flex flex-wrap gap-3 items-center justify-between border-b border-sand bg-white px-5 py-3">
-          <button onClick={() => navigate("chat")}><BrandMark size="sm" /></button>
+          <button onClick={() => navigate("chat")}>
+            <BrandMark size="sm" />
+          </button>
           <div className="flex items-center gap-4 text-xs font-semibold">
-            <button onClick={() => navigate("evaluations")} className={route === "evaluations" ? "text-[#EA580C]" : "text-stone-600"}>
+            <button
+              onClick={() => navigate("evaluations")}
+              className={route === "evaluations" ? "text-[#EA580C]" : "text-stone-600"}
+            >
               Evaluations
             </button>
-            <button onClick={() => navigate("developers")} className={route === "developers" ? "text-[#EA580C]" : "text-stone-600"}>
+            <button
+              onClick={() => navigate("developers")}
+              className={route === "developers" ? "text-[#EA580C]" : "text-stone-600"}
+            >
               MCP Docs
             </button>
-            <button onClick={() => navigate("chat")} className="rounded-xl bg-[#EA580C] px-3 py-1.5 text-white">
+            <button
+              onClick={() => navigate("chat")}
+              className="rounded-xl bg-[#EA580C] px-3 py-1.5 text-white"
+            >
               Launch App
             </button>
           </div>
@@ -356,7 +396,11 @@ export default function App() {
     <div className="flex h-full flex-col bg-[#f7f3eb] overflow-auto border-r border-sand">
       <div className="px-5 py-6 flex items-center justify-between">
         <BrandMark size="sm" />
-        <button aria-label="Close menu" onClick={() => setMobileMenuOpen(false)} className="lg:hidden p-1 text-stone-500">
+        <button
+          aria-label="Close menu"
+          onClick={() => setMobileMenuOpen(false)}
+          className="lg:hidden p-1 text-stone-500"
+        >
           <X className="h-5 w-5" />
         </button>
       </div>
@@ -365,7 +409,7 @@ export default function App() {
         <button
           type="button"
           onClick={() => {
-            setChatKey((k) => k+1);
+            setChatKey((k) => k + 1);
             setConversationId(null);
             setChatMessages([]);
             navigate("chat");
@@ -378,9 +422,14 @@ export default function App() {
       </div>
 
       {profile && (
-        <button onClick={() => navigate("preferences")} className="mx-3 mb-3 px-3 py-2 text-xs flex items-center gap-2 text-stone-600 hover:text-brand-dark">
+        <button
+          onClick={() => navigate("preferences")}
+          className="mx-3 mb-3 px-3 py-2 text-xs flex items-center gap-2 text-stone-600 hover:text-brand-dark"
+        >
           <MapPin className="h-3.5 w-3.5 text-[#EA580C] shrink-0" />
-          <span className="truncate font-medium">{profile.default_address.line1}, {profile.profile.city}</span>
+          <span className="truncate font-medium">
+            {profile.default_address.line1}, {profile.profile.city}
+          </span>
         </button>
       )}
 
@@ -415,21 +464,28 @@ export default function App() {
                 type="button"
                 onClick={async () => {
                   try {
-                  const res = await apiFetch<{
-                    messages: Array<{ id: string; role: "user" | "assistant"; content: string; metadata?: Record<string, unknown> }>;
-                  }>(`/api/conversations/${c.id}`);
-                  setChatKey((k) => k+1);
-                  setConversationId(c.id);
-                  setChatMessages(
-                    res.messages.map((m) => ({
-                      id: m.id,
-                      role: m.role,
-                      content: m.content,
-                      ...(m.metadata ?? {}),
-                    })) as ChatBubble[],
-                  );
-                  navigate("chat");
-                  } catch { showToast("Could not open this conversation", "err"); }
+                    const res = await apiFetch<{
+                      messages: Array<{
+                        id: string;
+                        role: "user" | "assistant";
+                        content: string;
+                        metadata?: Record<string, unknown>;
+                      }>;
+                    }>(`/api/conversations/${c.id}`);
+                    setChatKey((k) => k + 1);
+                    setConversationId(c.id);
+                    setChatMessages(
+                      res.messages.map((m) => ({
+                        id: m.id,
+                        role: m.role,
+                        content: m.content,
+                        ...(m.metadata ?? {}),
+                      })) as ChatBubble[],
+                    );
+                    navigate("chat");
+                  } catch {
+                    showToast("Could not open this conversation", "err");
+                  }
                 }}
                 className="w-full truncate rounded-lg px-2 py-1.5 text-left text-[11px] text-stone-600 hover:bg-white/70 transition"
               >
@@ -469,14 +525,22 @@ export default function App() {
       <div className="flex flex-1 min-w-0 flex-col h-full">
         {/* Compact mobile header */}
         <header className="xl:hidden flex items-center justify-between border-b border-[#E7DFD1] bg-white px-3.5 py-2.5 shrink-0">
-          <button type="button" aria-label="Open menu" onClick={() => setMobileMenuOpen(true)} className="lg:invisible size-11 grid place-items-center text-stone-600">
+          <button
+            type="button"
+            aria-label="Open menu"
+            onClick={() => setMobileMenuOpen(true)}
+            className="lg:invisible size-11 grid place-items-center text-stone-600"
+          >
             <Menu className="h-5 w-5" />
           </button>
           <BrandMark size="sm" />
           <button
             type="button"
             aria-label="Open cart"
-            onClick={() => setMobileCartOpen(true)}
+            onClick={() => {
+              setToast(null);
+              setMobileCartOpen(true);
+            }}
             className="relative rounded-xl size-11 grid place-items-center text-stone-700 hover:bg-stone-100"
           >
             <ShoppingBag className="h-5 w-5" />
@@ -492,6 +556,7 @@ export default function App() {
           {route === "chat" && (
             <ChatPage
               key={chatKey}
+              activeOrder={activeOrder}
               onEditPreferences={() => navigate("preferences")}
               onDiscover={() => navigate("discover")}
               profile={profile ?? null}
@@ -505,7 +570,8 @@ export default function App() {
               onAddToCart={handleAddToCart}
               addingDishId={addingDishId}
               onCartUpdated={() => {
-                for (const key of ["cart","orders","profile","conversations"]) void qc.invalidateQueries({ queryKey: [key] });
+                for (const key of ["cart", "orders", "profile", "conversations"])
+                  void qc.invalidateQueries({ queryKey: [key] });
               }}
               onOpenPreview={(p) => {
                 setCheckoutError(null);
@@ -553,10 +619,19 @@ export default function App() {
         <Dialog label="Your cart" onClose={() => setMobileCartOpen(false)} className="flex-col justify-end">
           <div className="sheet h-[85dvh] w-full rounded-t-3xl overflow-hidden bg-white shadow-2xl flex flex-col">
             <div className="flex justify-end px-4 pt-2">
-              <button aria-label="Close cart" onClick={() => setMobileCartOpen(false)} className="p-1 text-stone-400">
+              <button
+                aria-label="Close cart"
+                onClick={() => setMobileCartOpen(false)}
+                className="p-1 text-stone-400"
+              >
                 <X className="h-5 w-5" />
               </button>
             </div>
+            {toast && (
+              <p role="alert" className="px-4 py-2 text-sm text-rose-800">
+                {toast.text}
+              </p>
+            )}
             <div className="flex-1 min-h-0">
               <CartPanel
                 cart={cart ?? null}
@@ -587,14 +662,18 @@ export default function App() {
       {trackingOrder && (
         <OrderTrackingModal
           initialOrder={trackingOrder}
-          onClose={() => { setTrackingOrder(null); qc.invalidateQueries({ queryKey: ["orders"] }); }}
+          error={toast?.kind === "err" ? toast.text : undefined}
+          onClose={() => {
+            setTrackingOrder(null);
+            qc.invalidateQueries({ queryKey: ["orders"] });
+          }}
           onCancel={handleCancelOrder}
           cancelling={cancellingOrder}
         />
       )}
 
       {/* Toast */}
-      {toast && (
+      {toast && !mobileCartOpen && !trackingOrder && !activePreview && (
         <div
           role={toast.kind === "err" ? "alert" : "status"}
           className={`fixed top-5 pointer-events-none left-1/2 -translate-x-1/2 z-[60] rounded-2xl px-4 py-2.5 text-xs font-semibold shadow-lg ${

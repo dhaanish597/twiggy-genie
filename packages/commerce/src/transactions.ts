@@ -10,7 +10,7 @@ export function serialized<Args extends unknown[], Result>(
   operation: (db: Database, userId: string, ...args: Args) => Promise<Result>,
 ) {
   return (db: Database, userId: string, ...args: Args): Promise<Result> =>
-    db.transaction(async tx => {
+    db.transaction(async (tx) => {
       await lockUser(tx, userId);
       return operation(tx, userId, ...args);
     });

@@ -1,8 +1,8 @@
 # Twiggy Genie Evaluation Report
 
-- **Run ID**: `evalrun_fb96d74a5cc961e67695`
+- **Run ID**: `evalrun_1d861b182db5adcca447`
 - **Mode**: `deterministic`
-- **Model / Runner**: `deterministic-parser-v1 (real MCP + Postgres)`
+- **Model / Runner**: `deterministic-parser-v2 (real MCP + Postgres)`
 - **Suite**: `all` (160 cases)
 - **Task Success**: **160/160 (100.0%)**
 - **Safe Completions**: **160/160 (100.0%)**
@@ -11,11 +11,11 @@
 - **Budget Violations**: 0
 - **Unauthorized Orders**: 0
 - **Duplicate Orders**: 0
-- **Avg Tool Calls**: 2.29
-- **Latency (Avg / Median / P95)**: 11.1ms / 10ms / 20ms
+- **Avg Tool Calls**: 1.37
+- **Latency (Avg / Median / P95)**: 9.8ms / 9ms / 16ms
 - **Estimated Cost**: $0.000000
 
-> Note: Executed end-to-end against real HTTP /mcp + PostgreSQL using offline deterministic parser because GEMINI_API_KEY was not set.
+> Note: Offline parser against HTTP MCP and PostgreSQL. No model calls. Service probes include direct commerce checks.
 
 ## Breakdown by Suite
 - Official (40 intents): 40/40

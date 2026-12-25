@@ -89,9 +89,7 @@ export function CartPanel({
                   <span className="inline-flex items-center gap-1 tabular-nums">
                     <Clock className="h-4 w-4" />~{cart.eta_minutes} min
                   </span>
-                  {!cart.restaurant.is_open && (
-                    <span className="font-semibold text-rose-600">CLOSED</span>
-                  )}
+                  {!cart.restaurant.is_open && <span className="font-semibold text-rose-600">CLOSED</span>}
                 </div>
               </div>
             )}
@@ -123,7 +121,9 @@ export function CartPanel({
                     </div>
 
                     <div className="flex flex-col items-end gap-1.5">
-                      <span className="text-xs font-semibold text-[#1C1917] tabular-nums">₹{item.line_total}</span>
+                      <span className="text-xs font-semibold text-[#1C1917] tabular-nums">
+                        ₹{item.line_total}
+                      </span>
                       <div className="inline-flex items-center rounded-lg border border-[#E7DFD1] bg-[#FAF8F4]">
                         <button
                           type="button"
@@ -218,9 +218,7 @@ export function CartPanel({
           >
             Review Order Preview
           </button>
-          <p className="text-center text-xs text-stone-400">
-            You’ll confirm before placing your order.
-          </p>
+          <p className="text-center text-xs text-stone-400">You’ll confirm before placing your order.</p>
         </div>
       )}
     </div>

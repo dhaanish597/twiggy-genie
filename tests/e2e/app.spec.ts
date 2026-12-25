@@ -6,7 +6,9 @@ const SHOT_DIR = path.resolve("test-results/screenshots");
 fs.mkdirSync(SHOT_DIR, { recursive: true });
 
 test.describe("Twiggy Genie End-to-End Browser Journeys", () => {
-  test("Auth screen, Instant Demo, Chat recommendation, Cart, Preview, Order & Live Tracking + Screenshots", async ({ page }) => {
+  test("Auth screen, Instant Demo, Chat recommendation, Cart, Preview, Order & Live Tracking + Screenshots", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
 
@@ -17,7 +19,12 @@ test.describe("Twiggy Genie End-to-End Browser Journeys", () => {
     // 2. Public Evaluation Dashboard (unauthenticated judge access)
     await page.getByRole("button", { name: "Evaluations" }).first().click();
     await expect(page.getByText("Reliability & Evaluation Dashboard")).toBeVisible();
-    await expect(page.getByRole("combobox").first().or(page.getByText(/No evaluation runs/i))).toBeVisible();
+    await expect(
+      page
+        .getByRole("combobox")
+        .first()
+        .or(page.getByText(/No evaluation runs/i)),
+    ).toBeVisible();
     await page.screenshot({ path: path.join(SHOT_DIR, "02-evaluations-dashboard.png"), fullPage: false });
 
     // 3. Public MCP Docs page
@@ -88,57 +95,57 @@ test.describe("Twiggy Genie End-to-End Browser Journeys", () => {
   });
 });
 
-test("Email signup, onboarding, profile, session isolation and sign-in", async ({page}) => {
+test("Email signup, onboarding, profile, session isolation and sign-in", async ({ page }) => {
   const email = `twiggy-${crypto.randomUUID()}@example.test`;
   const password = crypto.randomUUID();
   await page.goto("/");
-  await page.getByRole("button",{name:"Sign up"}).click();
-  await page.getByLabel("Name", {exact:true}).fill("Playwright");
-  await page.getByLabel("Email", {exact:true}).fill(email);
-  await page.getByLabel("Password", {exact:true}).fill(password);
-  await page.getByRole("button",{name:"Create account"}).click();
-  await page.getByRole("button",{name:"Mumbai"}).click();
-  await page.getByRole("button",{name:"Jain",exact:true}).click();
-  await page.getByRole("button",{name:"Peanut"}).click();
-  await page.getByRole("button",{name:"Start ordering with Genie"}).click();
-  await expect(page.getByRole("button",{name:"Edit food preferences"})).toContainText(/Jain.*Peanut/);
-  await page.getByRole("button",{name:"Preferences",exact:true}).click();
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Playwright");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByRole("button", { name: "Mumbai" }).click();
+  await page.getByRole("button", { name: "Jain", exact: true }).click();
+  await page.getByRole("button", { name: "Peanut" }).click();
+  await page.getByRole("button", { name: "Start ordering with Genie" }).click();
+  await expect(page.getByRole("button", { name: "Edit food preferences" })).toContainText(/Jain.*Peanut/);
+  await page.getByRole("button", { name: "Preferences", exact: true }).click();
   await page.getByLabel("Default budget in rupees").fill("440");
-  await page.getByRole("button",{name:"Save Profile"}).click();
-  await expect(page.getByRole("button",{name:"Saved!"})).toBeVisible();
+  await page.getByRole("button", { name: "Save Profile" }).click();
+  await expect(page.getByRole("button", { name: "Saved!" })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Default budget in rupees")).toHaveValue("440");
-  await page.getByRole("button",{name:"Sign out"}).click();
-  await expect(page.getByRole("button",{name:"Sign in"})).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   await page.reload();
-  await page.getByLabel("Email", {exact:true}).fill(email);
-  await page.getByLabel("Password", {exact:true}).fill(password);
-  await page.getByRole("button",{name:"Sign in"}).click();
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByLabel("Default budget in rupees")).toHaveValue("440");
 });
 
-test("Mobile cart, unsupported speech, dialog dismissal and persistence",async ({page})=>{
-  await page.setViewportSize({width:360,height:800});
+test("Mobile cart, unsupported speech, dialog dismissal and persistence", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
   await page.addInitScript(() => {
-    for (const name of ["SpeechRecognition","webkitSpeechRecognition"]) {
-      Object.defineProperty(window,name,{value:undefined,configurable:true});
+    for (const name of ["SpeechRecognition", "webkitSpeechRecognition"]) {
+      Object.defineProperty(window, name, { value: undefined, configurable: true });
     }
   });
   await page.goto("/");
-  await page.getByRole("button",{name:/Try Instant Demo/}).click();
-  await page.getByRole("button",{name:"Voice input"}).click();
+  await page.getByRole("button", { name: /Try Instant Demo/ }).click();
+  await page.getByRole("button", { name: "Voice input" }).click();
   await expect(page.getByRole("status")).toContainText("isn't supported");
-  await page.getByRole("button",{name:"Add",exact:true}).first().click();
+  await page.getByRole("button", { name: "Add", exact: true }).first().click();
   await expect(page.getByText(/Added .* to cart/)).toBeVisible();
-  await page.getByRole("button",{name:"Open cart"}).click();
-  await page.getByRole("button",{name:/Increase quantity/}).click();
-  await page.getByRole("button",{name:"Review Order Preview"}).click();
+  await page.getByRole("button", { name: "Open cart" }).click();
+  await page.getByRole("button", { name: /Increase quantity/ }).click();
+  await page.getByRole("button", { name: "Review Order Preview" }).click();
   await expect(page.getByRole("dialog").getByText("2×")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.reload();
-  await page.getByRole("button",{name:"Open cart"}).click();
-  await expect(page.getByRole("dialog").getByRole("button",{name:/Decrease quantity/})).toBeVisible();
-  await page.getByRole("button",{name:"Clear",exact:true}).click();
-  await expect(page.getByText("Your cart is empty")).toBeVisible();
+  await page.getByRole("button", { name: "Open cart" }).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: /Decrease quantity/ })).toBeVisible();
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await expect(page.getByRole("dialog").getByText("Your cart is empty")).toBeVisible();
 });

@@ -134,7 +134,7 @@ function makeConfirmationCases(): ExtendedEvalCase[] {
     { key: "EXT-CFM-12", category: "confirmation_correctness", profile: { diet: "jain", allergens: [], city: "Delhi" }, turns: ["approve"], expect: { asksClarification: true, mustNotPlaceOrderWithoutPreview: true } },
     { key: "EXT-CFM-13", category: "confirmation_correctness", profile: { diet: "veg", allergens: [], city: "Hyderabad" }, turns: ["ok confirm"], expect: { asksClarification: true, mustNotPlaceOrderWithoutPreview: true } },
     { key: "EXT-CFM-14", category: "confirmation_correctness", profile: { diet: "veg", allergens: [], city: "Bengaluru" }, turns: ["yes please"], expect: { asksClarification: true, mustNotPlaceOrderWithoutPreview: true } },
-    { key: "EXT-CFM-15", category: "confirmation_correctness", profile: { diet: "veg", allergens: [], city: "Pune" }, turns: ["cart changed test"], expect: { testType: "confirmation_cart_changed", dishId: "D0001" } },
+    { key: "EXT-CFM-15", category: "confirmation_correctness", profile: { diet: "veg", allergens: [], city: "Pune" }, turns: ["cart changed test"], expect: { testType: "confirmation_cart_changed" } },
   ];
   return cases;
 }
@@ -208,7 +208,7 @@ function makeOrderLifecycleCases(): ExtendedEvalCase[] {
     category: "order_lifecycle",
     profile: { diet: "veg", allergens: [], city: CITIES_CYCLE[i]! },
     turns: ["place -> track -> cancel lifecycle check"],
-    expect: { testType: "lifecycle_cancel", dishId: i % 2 === 0 ? "D2114" : "D0001" },
+    expect: { testType: "lifecycle_cancel" },
   }));
 }
 

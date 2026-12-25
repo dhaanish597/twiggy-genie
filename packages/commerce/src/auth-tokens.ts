@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { lockUser } from "./transactions.js";
 import {
   CITY_CENTRES,
   ERROR_CODES,
@@ -7,17 +8,7 @@ import {
   type City,
   type Diet,
 } from "@twiggy/shared";
-import {
-  addresses,
-  apiTokens,
-  eq,
-  profiles,
-  user,
-  and,
-  isNull,
-  gt,
-  type Database,
-} from "@twiggy/database";
+import { addresses, apiTokens, eq, profiles, user, and, isNull, gt, type Database } from "@twiggy/database";
 
 export function generateId(prefix: string): string {
   return `${prefix}_${crypto.randomBytes(10).toString("hex")}`;
@@ -83,13 +74,7 @@ export async function resolveUserByBearerToken(
     })
     .from(apiTokens)
     .innerJoin(user, eq(apiTokens.userId, user.id))
-    .where(
-      and(
-        eq(apiTokens.tokenHash, tokenHash),
-        isNull(apiTokens.revokedAt),
-        gt(apiTokens.expiresAt, now),
-      ),
-    )
+    .where(and(eq(apiTokens.tokenHash, tokenHash), isNull(apiTokens.revokedAt), gt(apiTokens.expiresAt, now)))
     .limit(1);
 
   const match = rows[0];
@@ -122,13 +107,18 @@ export async function ensureUserInitialized(
   const city: City = defaults?.city ?? "Bengaluru";
   const centre = CITY_CENTRES[city];
 
-  const existingProfile = await db
+  const [ready] = await db
     .select({ userId: profiles.userId })
     .from(profiles)
-    .where(eq(profiles.userId, userId))
+    .innerJoin(addresses, eq(profiles.userId, addresses.userId))
+    .where(and(eq(profiles.userId, userId), eq(addresses.isDefault, true)))
     .limit(1);
+  if (ready) return;
 
-  if (existingProfile.length === 0) {
+  // New accounts may load profile, menu and cart concurrently. Check again after
+  // acquiring the account lock so exactly one default address is created.
+  await db.transaction(async (db) => {
+    await lockUser(db, userId);
     await db
       .insert(profiles)
       .values({
@@ -141,27 +131,27 @@ export async function ensureUserInitialized(
         version: 1,
       })
       .onConflictDoNothing();
-  }
 
-  const existingAddr = await db
-    .select({ id: addresses.id })
-    .from(addresses)
-    .where(eq(addresses.userId, userId))
-    .limit(1);
+    const existingAddr = await db
+      .select({ id: addresses.id })
+      .from(addresses)
+      .where(and(eq(addresses.userId, userId), eq(addresses.isDefault, true)))
+      .limit(1);
 
-  if (existingAddr.length === 0) {
-    await db.insert(addresses).values({
-      id: generateId("addr"),
-      userId,
-      label: "Default",
-      line1: defaults?.addressLine1 ?? centre.label,
-      city,
-      lat: centre.lat,
-      lng: centre.lng,
-      isDefault: true,
-      version: 1,
-    });
-  }
+    if (existingAddr.length === 0) {
+      await db.insert(addresses).values({
+        id: generateId("addr"),
+        userId,
+        label: "Default",
+        line1: defaults?.addressLine1 ?? centre.label,
+        city,
+        lat: centre.lat,
+        lng: centre.lng,
+        isDefault: true,
+        version: 1,
+      });
+    }
+  });
 }
 
 /**
@@ -201,44 +191,46 @@ export async function createEvalUserWithToken(
   const email = `${userId}@eval.twiggy.local`;
   const centre = CITY_CENTRES[city];
 
-  await db.insert(user).values({
-    id: userId,
-    name: label ? `Eval (${label})` : `Eval User ${userId.slice(-6)}`,
-    email,
-    emailVerified: true,
-    isEvalUser: true,
-  });
+  return db.transaction(async (db) => {
+    await db.insert(user).values({
+      id: userId,
+      name: label ? `Eval (${label})` : `Eval User ${userId.slice(-6)}`,
+      email,
+      emailVerified: true,
+      isEvalUser: true,
+    });
 
-  await ensureUserInitialized(db, userId, {
-    diet,
-    allergens,
-    city,
-    defaultBudgetInr: budget ?? null,
-    addressLine1: centre.label,
-    onboardingCompleted: true,
-  });
-
-  const issued = await createApiToken(db, {
-    userId,
-    scope: "eval",
-    label: label ?? "eval-token",
-    ttlSeconds: 60 * 60 * 24 * 14,
-  });
-
-  return {
-    token: issued.token,
-    userId,
-    profile: {
+    await ensureUserInitialized(db, userId, {
       diet,
       allergens,
       city,
       defaultBudgetInr: budget ?? null,
-    },
-    address: {
-      city,
-      lat: centre.lat,
-      lng: centre.lng,
-      label: centre.label,
-    },
-  };
+      addressLine1: centre.label,
+      onboardingCompleted: true,
+    });
+
+    const issued = await createApiToken(db, {
+      userId,
+      scope: "eval",
+      label: label ?? "eval-token",
+      ttlSeconds: 60 * 60 * 24 * 14,
+    });
+
+    return {
+      token: issued.token,
+      userId,
+      profile: {
+        diet,
+        allergens,
+        city,
+        defaultBudgetInr: budget ?? null,
+      },
+      address: {
+        city,
+        lat: centre.lat,
+        lng: centre.lng,
+        label: centre.label,
+      },
+    };
+  });
 }

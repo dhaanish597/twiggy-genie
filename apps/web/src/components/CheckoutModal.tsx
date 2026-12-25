@@ -66,7 +66,9 @@ export function CheckoutModal({
               <ShieldCheck className="h-4 w-4 text-emerald-600" />
               Menu checks passed
             </span>
-            <span className={`font-mono font-medium tabular-nums ${isExpired ? "text-rose-600" : "text-emerald-700"}`}>
+            <span
+              className={`font-mono font-medium tabular-nums ${isExpired ? "text-rose-600" : "text-emerald-700"}`}
+            >
               {isExpired ? "EXPIRED" : `${mins}:${secs} left`}
             </span>
           </div>
@@ -82,7 +84,9 @@ export function CheckoutModal({
             ))}
             <div className="flex justify-between border-t border-stone-100 pt-2 text-xs text-stone-500">
               <span>Delivery fee & taxes</span>
-              <span className="text-emerald-700 font-medium">₹{preview.delivery_fee_inr + preview.taxes_inr}</span>
+              <span className="text-emerald-700 font-medium">
+                ₹{preview.delivery_fee_inr + preview.taxes_inr}
+              </span>
             </div>
             <div className="flex justify-between border-t border-[#E7DFD1] pt-2 text-sm font-semibold text-[#1C1917]">
               <span>Total payable</span>
@@ -94,13 +98,16 @@ export function CheckoutModal({
             <MapPin className="h-4 w-4 shrink-0 text-[#EA580C] mt-0.5" />
             <div>
               <div className="font-semibold text-stone-800">{preview.delivery_address.label}</div>
-              <div>{preview.delivery_address.line1}, {preview.delivery_address.city}</div>
+              <div>
+                {preview.delivery_address.line1}, {preview.delivery_address.city}
+              </div>
             </div>
           </div>
 
           <div className="flex items-center gap-2 text-xs text-stone-600">
             <Clock className="h-4 w-4 text-stone-400" />
-            Estimated arrival: <strong className="text-stone-800">~{preview.eta_minutes} min</strong> ({preview.distance_km} km)
+            Estimated arrival: <strong className="text-stone-800">~{preview.eta_minutes} min</strong> (
+            {preview.distance_km} km)
           </div>
 
           {preview.warnings.length > 0 && (
@@ -117,12 +124,20 @@ export function CheckoutModal({
           {preview.requires_high_value_approval && (
             <div className="rounded-xl border border-orange-200 bg-[#FFF7ED] p-3 text-xs text-[#9A3412] space-y-1">
               <div className="font-semibold flex items-center gap-1.5">
-                <CheckCircle2 className={`h-4 w-4 ${preview.stage !== "PENDING" ? "text-emerald-600" : "text-orange-400"}`} />
-                Step 1: {preview.stage === "PENDING" ? "Pending high-value approval" : "First approval recorded"}
+                <CheckCircle2
+                  className={`h-4 w-4 ${preview.stage !== "PENDING" ? "text-emerald-600" : "text-orange-400"}`}
+                />
+                Step 1:{" "}
+                {preview.stage === "PENDING" ? "Pending high-value approval" : "First approval recorded"}
               </div>
               <div className="font-semibold flex items-center gap-1.5">
-                <CheckCircle2 className={`h-4 w-4 ${preview.stage === "READY_FOR_ORDER" ? "text-emerald-600" : "text-orange-300"}`} />
-                Step 2: {preview.stage === "READY_FOR_ORDER" ? "Ready to place order" : "Requires second explicit confirmation"}
+                <CheckCircle2
+                  className={`h-4 w-4 ${preview.stage === "READY_FOR_ORDER" ? "text-emerald-600" : "text-orange-300"}`}
+                />
+                Step 2:{" "}
+                {preview.stage === "READY_FOR_ORDER"
+                  ? "Ready to place order"
+                  : "Requires second explicit confirmation"}
               </div>
             </div>
           )}
@@ -130,7 +145,10 @@ export function CheckoutModal({
           <p className="text-xs text-stone-600">This is a simulated order. No payment will be taken.</p>
 
           {error && (
-            <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700"
+            >
               {error}
             </div>
           )}

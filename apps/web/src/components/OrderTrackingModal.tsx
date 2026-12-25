@@ -15,11 +15,13 @@ const STEPS = [
 
 export function OrderTrackingModal({
   initialOrder,
+  error,
   onClose,
   onCancel,
   cancelling,
 }: {
   initialOrder: OrderView;
+  error?: string;
   onClose: () => void;
   onCancel: (orderId: string) => void;
   cancelling: boolean;
@@ -47,7 +49,7 @@ export function OrderTrackingModal({
           credentials: "include",
           signal: controller.signal,
         });
-        if ([401,403,404].includes(res.status)) {
+        if ([401, 403, 404].includes(res.status)) {
           finished = true;
           setNotice("Tracking unavailable. Reopen your order or sign in again.");
           return;
@@ -73,7 +75,7 @@ export function OrderTrackingModal({
                 if (controller.signal.aborted) return;
                 setOrder(update);
                 attempt = 0;
-                finished = ["DELIVERED","CANCELLED"].includes(update.status);
+                finished = ["DELIVERED", "CANCELLED"].includes(update.status);
                 if (finished) return;
               } catch {
                 // ignore malformed frame
@@ -94,7 +96,10 @@ export function OrderTrackingModal({
       }
     };
     void connect();
-    return () => { controller.abort(); window.clearTimeout(timer); };
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
   }, [initialOrder]);
 
   const currentIdx = STEPS.findIndex((s) => s.key === order.status);
@@ -146,7 +151,16 @@ export function OrderTrackingModal({
             </div>
           </div>
 
-          {notice && <p role="status" className="text-xs text-stone-600">{notice}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-rose-800">
+              {error}
+            </p>
+          )}
+          {notice && (
+            <p role="status" className="text-xs text-stone-600">
+              {notice}
+            </p>
+          )}
           {isCancelled ? (
             <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 flex items-start gap-2.5 text-xs text-rose-800">
               <XCircle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
@@ -162,7 +176,11 @@ export function OrderTrackingModal({
                 const active = idx === currentIdx;
                 const evt = order.events.find((e) => e.status === step.key);
                 return (
-                  <li aria-current={active ? "step" : undefined} key={step.key} className="flex items-start gap-3">
+                  <li
+                    aria-current={active ? "step" : undefined}
+                    key={step.key}
+                    className="flex items-start gap-3"
+                  >
                     <div className="mt-0.5">
                       <CheckCircle2
                         className={`h-4.5 w-4.5 transition-colors ${
@@ -177,7 +195,11 @@ export function OrderTrackingModal({
                       {evt && (
                         <div className="text-xs text-stone-500">
                           {active && <p className="my-1 text-emerald-800">{evt.message}</p>}
-                          {new Date(evt.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+                          {new Date(evt.timestamp).toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            second: "2-digit",
+                          })}
                         </div>
                       )}
                     </div>

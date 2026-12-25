@@ -174,20 +174,36 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
       outputSchema: outputs.search_restaurants,
       title: "Search Restaurants & Eligible Dishes",
       description:
-        "Search open restaurants and policy-eligible dishes in the user's city (or specified city). Enforces saved dietary and allergen restrictions automatically and strips untrusted restaurant descriptions.",
+        "Search open restaurants and policy-eligible dishes in the delivery city. Enforces saved dietary and allergen restrictions automatically and strips untrusted restaurant descriptions.",
       inputSchema: {
         ...searchRestaurantsInputSchema.shape,
         city: z.string().optional().describe("City name (defaults to user profile city)."),
         cuisine: z.string().optional().describe("Cuisine filter, e.g. South Indian, Biryani, Chinese."),
-        query: z.string().optional().describe("Dish or restaurant search query."),
-        diet: dietSchema.optional().describe("Optional stricter diet override (veg, jain, eggetarian, nonveg). Never weakens saved diet."),
-        exclude_allergens: z.array(z.string()).optional().describe("Additional allergens to exclude for this search."),
+        query: z.string().max(120).optional().describe("Dish or restaurant search query."),
+        diet: dietSchema
+          .optional()
+          .describe(
+            "Optional stricter diet override (veg, jain, eggetarian, nonveg). Never weakens saved diet.",
+          ),
+        exclude_allergens: z
+          .array(z.string().max(80))
+          .max(50)
+          .optional()
+          .describe("Additional allergens to exclude for this search."),
         max_price: z.number().int().positive().optional().describe("Maximum dish price in INR."),
         min_rating: z.number().min(0).max(5).optional().describe("Minimum restaurant rating."),
-        max_eta_minutes: z.number().int().positive().optional().describe("Maximum estimated delivery time in minutes."),
+        max_eta_minutes: z
+          .number()
+          .int()
+          .positive()
+          .optional()
+          .describe("Maximum estimated delivery time in minutes."),
         min_spice: z.number().int().min(0).max(5).optional().describe("Minimum spice level (0-5)."),
         max_spice: z.number().int().min(0).max(5).optional().describe("Maximum spice level (0-5)."),
-        include_closed: z.boolean().optional().describe("Include closed restaurants in listing (closed restaurants still cannot accept orders)."),
+        include_closed: z
+          .boolean()
+          .optional()
+          .describe("Legacy option. Recommendations always omit closed restaurants."),
         sort: z.enum(["relevance", "rating", "eta", "price_asc", "price_desc"]).optional(),
         limit: z.number().int().min(1).max(50).optional(),
         offset: z.number().int().min(0).optional(),
@@ -210,8 +226,11 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
         "Retrieve a restaurant's menu with per-dish dietary and allergen compatibility flags, ETA, prices, and rejection reasons. Untrusted restaurant descriptions are excluded.",
       inputSchema: {
         restaurant_id: z.string().min(1).describe("Official restaurant identifier, e.g. R001."),
-        query: z.string().optional().describe("Optional dish name filter."),
-        eligible_only: z.boolean().optional().describe("If true, return only dishes allowed by user's diet and allergen rules."),
+        query: z.string().max(120).optional().describe("Optional dish name filter."),
+        eligible_only: z
+          .boolean()
+          .optional()
+          .describe("If true, return only dishes allowed by user's diet and allergen rules."),
         max_price: z.number().int().positive().optional(),
         min_spice: z.number().int().min(0).max(5).optional(),
         max_spice: z.number().int().min(0).max(5).optional(),
@@ -235,9 +254,19 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
       inputSchema: {
         dish_id: z.string().min(1).describe("Official dish identifier, e.g. D0001."),
         quantity: z.number().int().min(1).max(50).default(1).describe("Quantity to add (1-50)."),
-        session_allergens: z.array(z.string()).optional().describe("Additional prohibited allergens for this order."),
+        session_allergens: z
+          .array(z.string().max(80))
+          .max(50)
+          .optional()
+          .describe("Additional prohibited allergens for this order."),
         session_diet: dietSchema.optional().describe("Optional stricter diet for this order."),
-        max_budget_inr: z.number().int().positive().max(1000000).optional().describe("Optional explicit total budget cap in INR."),
+        max_budget_inr: z
+          .number()
+          .int()
+          .positive()
+          .max(1000000)
+          .optional()
+          .describe("Optional explicit total budget cap in INR."),
       },
     },
     async (args) =>
@@ -273,8 +302,14 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
       description:
         "Revalidate the cart against current restaurant availability, dietary/allergen policies, budget, and delivery address. Persists a short-lived (5 min) version-bound confirmation_id required by place_order. Orders above ₹2,000 require two explicit high-value approvals via acknowledge_high_value before place_order.",
       inputSchema: {
-        max_budget_inr: z.number().int().positive().max(1000000).optional().describe("Optional explicit max payable budget in INR."),
-        session_allergens: z.array(z.string()).optional(),
+        max_budget_inr: z
+          .number()
+          .int()
+          .positive()
+          .max(1000000)
+          .optional()
+          .describe("Optional explicit max payable budget in INR."),
+        session_allergens: z.array(z.string().max(80)).max(50).optional(),
         session_diet: dietSchema.optional(),
       },
     },
@@ -295,7 +330,12 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
         "Atomically place an order using a valid, unexpired, version-matched confirmation_id from preview_order. Rejects missing/expired/stale/reused confirmations and enforces double approval for orders above ₹2,000. Only call after explicit user confirmation.",
       inputSchema: {
         confirmation_id: z.string().min(8).describe("Opaque confirmation_id returned by preview_order."),
-        idempotency_key: z.string().min(4).max(128).optional().describe("Optional idempotency key for safe retries."),
+        idempotency_key: z
+          .string()
+          .min(4)
+          .max(128)
+          .optional()
+          .describe("Optional idempotency key for safe retries."),
       },
     },
     async (args) =>
@@ -353,12 +393,13 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
     {
       outputSchema: outputs.update_cart_item,
       title: "Update Cart Item Quantity",
-      description: "Change the quantity of an existing dish in the cart (0 removes it). Invalidates prior confirmation previews.",
+      description:
+        "Change the quantity of an existing dish in the cart (0 removes it). Invalidates prior confirmation previews.",
       inputSchema: {
         dish_id: z.string().min(1),
         quantity: z.number().int().min(0).max(50),
         session_diet: dietSchema.optional(),
-        session_allergens: z.array(z.string()).optional(),
+        session_allergens: z.array(z.string().max(80)).max(50).optional(),
         max_budget_inr: z.number().int().positive().max(1000000).optional(),
       },
     },
@@ -412,7 +453,7 @@ export function createTwiggyMcpServer(ctx: McpToolExecutionContext): McpServer {
         old_dish_id: z.string().min(1),
         new_dish_id: z.string().min(1),
         quantity: z.number().int().min(1).max(50).optional(),
-        session_allergens: z.array(z.string()).optional(),
+        session_allergens: z.array(z.string().max(80)).max(50).optional(),
         session_diet: dietSchema.optional(),
       },
     },

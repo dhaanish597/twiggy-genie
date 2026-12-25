@@ -6,7 +6,8 @@ import {
   addGroupCartItem,
   addToCart,
   cancelOrder,
-  checkoutGroupOrder, previewGroupOrder,
+  checkoutGroupOrder,
+  previewGroupOrder,
   createEvalUserWithToken,
   createGroupOrder,
   joinGroupOrder,
@@ -19,8 +20,7 @@ import {
 } from "@twiggy/commerce";
 import { TwiggyError } from "@twiggy/shared";
 
-const TEST_DB_URL =
-  process.env.TEST_DATABASE_URL ?? "postgresql://dhaanish@localhost:5432/twiggy_genie_test";
+const TEST_DB_URL = process.env.TEST_DATABASE_URL ?? "postgresql://dhaanish@localhost:5432/twiggy_genie_test";
 
 let db: Database;
 let closePool: () => Promise<void>;
@@ -96,7 +96,9 @@ describe("Commerce Integration (PostgreSQL)", () => {
     expect(preview.stage).toBe("PENDING");
 
     // Attempt placing immediately -> MUST fail
-    await expect(placeOrder(db, u.userId, { confirmation_id: preview.confirmation_id })).rejects.toMatchObject({
+    await expect(
+      placeOrder(db, u.userId, { confirmation_id: preview.confirmation_id }),
+    ).rejects.toMatchObject({
       code: "HIGH_VALUE_CONFIRMATION_REQUIRED",
     });
 
@@ -104,7 +106,9 @@ describe("Commerce Integration (PostgreSQL)", () => {
     const step1 = await acknowledgeHighValueConfirmation(db, u.userId, preview.confirmation_id);
     expect(step1.stage).toBe("FIRST_APPROVED");
     expect(step1.ready_to_place).toBe(false);
-    await expect(placeOrder(db, u.userId, { confirmation_id: preview.confirmation_id })).rejects.toMatchObject({
+    await expect(
+      placeOrder(db, u.userId, { confirmation_id: preview.confirmation_id }),
+    ).rejects.toMatchObject({
       code: "HIGH_VALUE_CONFIRMATION_REQUIRED",
     });
 
@@ -200,7 +204,8 @@ describe("Commerce Integration (PostgreSQL)", () => {
     // PureVegFriend cannot add non-veg D0002 (Chettinad Chicken)
     await expect(
       addGroupCartItem(db, grp.invite_code, {
-        userId: other.userId, participantId: joined.participant_id,
+        userId: other.userId,
+        participantId: joined.participant_id,
         dishId: "D0002",
         quantity: 1,
       }),
@@ -208,14 +213,17 @@ describe("Commerce Integration (PostgreSQL)", () => {
 
     // Can add veg D0001 (Mysore Masala Dosa at R001)
     await addGroupCartItem(db, grp.invite_code, {
-      userId: other.userId, participantId: joined.participant_id,
+      userId: other.userId,
+      participantId: joined.participant_id,
       dishId: "D0001",
       quantity: 1,
     });
 
     const preview = await previewGroupOrder(db, host.userId, grp.invite_code);
     // Non-host cannot checkout
-    await expect(checkoutGroupOrder(db, other.userId, grp.invite_code, preview.confirmation_id)).rejects.toMatchObject({
+    await expect(
+      checkoutGroupOrder(db, other.userId, grp.invite_code, preview.confirmation_id),
+    ).rejects.toMatchObject({
       code: "GROUP_HOST_ONLY",
     });
 
