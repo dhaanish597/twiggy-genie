@@ -32,6 +32,10 @@ try {
     await page.getByRole("button",{name:"Add",exact:true}).first().waitFor();
     const picks=Math.round(performance.now()-start);
     await page.waitForLoadState("networkidle");
+    await page.evaluate(async () => {
+      await Promise.all([...document.images].map(img=>img.decode()));
+      await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+    });
     const ui=await page.evaluate(()=>({
       overflow:document.documentElement.scrollWidth-innerWidth,
       broken:[...document.images].filter(i=>i.complete && !i.naturalWidth).length,
@@ -44,6 +48,7 @@ try {
     assert.equal(ui.overflow,0);
     await page.close();
   }
+  if(process.env.VISUAL_ONLY) {await browser.close();process.exit(0);}
   const page=await browser.newPage({baseURL,viewport:{width:1440,height:900}});
   await page.goto("/");
   const btn=name=>page.getByRole("button",{name,exact:typeof name==="string"}).first();

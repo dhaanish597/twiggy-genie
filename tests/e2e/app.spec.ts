@@ -134,7 +134,7 @@ test("Mobile cart, unsupported speech, dialog dismissal and persistence", async 
   await page.goto("/");
   await page.getByRole("button", { name: /Try Instant Demo/ }).click();
   await page.getByRole("button", { name: "Voice input" }).click();
-  await expect(page.getByRole("status")).toContainText("isn't supported");
+  await expect(page.getByRole("status").filter({ hasText: "Voice input" })).toContainText("isn't supported");
   await page.getByRole("button", { name: "Add", exact: true }).first().click();
   await expect(page.getByText(/Added .* to cart/)).toBeVisible();
   await page.getByRole("button", { name: "Open cart" }).click();
