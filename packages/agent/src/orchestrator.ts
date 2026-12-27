@@ -304,7 +304,7 @@ export async function runGenieTurn(params: {
         result.mode = "llm";
         result.model = llm.model;
         result.provider = llm.provider;
-        if (vague && !c.query && !c.cuisine && !c.explicitMaxBudgetInr) return clarify();
+        if (vague && !c.restaurantName && !c.query && !c.cuisine && !c.explicitMaxBudgetInr) return clarify();
       } catch {
         if (!params.allowDeterministicFallback)
           throw new Error("LLM_ERROR: No valid interpretation received.");

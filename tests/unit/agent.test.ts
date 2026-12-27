@@ -28,6 +28,8 @@ describe("Ordering language", () => {
   ])("%s → %s", (message, expected) => expect(parse(message).intent).toBe(expected));
 
   it.each([
+    ["Shawarma under ₹100", { query: "shawarma", explicitMaxBudgetInr: 100 }],
+    ["Find me falafel under 200", { query: "falafel", explicitMaxBudgetInr: 200 }],
     ["within 30 minutes", { maxEtaMinutes: 30, explicitMaxBudgetInr: undefined }],
     ["500 ke andar rakhna", { explicitMaxBudgetInr: 500 }],
     [

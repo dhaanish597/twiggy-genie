@@ -242,6 +242,7 @@ async function main() {
     if (suiteArg === "official" || suiteArg === "all") {
       console.log(`Running ${officialIntents.length} official dataset intents (${modeLabel})...`);
       for (const intent of officialIntents) {
+        if (!useDeterministic && outcomes.length) await new Promise(resolve => setTimeout(resolve, 4200));
         const start = Date.now();
         const tokRes = await fetch(`${baseUrl}/api/eval/token`, {
           method: "POST",
@@ -266,6 +267,7 @@ async function main() {
             city: intent.profile.city,
             defaultBudgetInr: intent.profile.budget ?? null,
           },
+          allowDeterministicFallback: true,
           forceDeterministic: useDeterministic,
         });
 
@@ -538,7 +540,7 @@ async function main() {
     }
 
     // Save JSON, CSV, and Markdown artifacts
-    const resultsDir = path.resolve("evals/results");
+    const resultsDir = path.resolve("evals/results", useDeterministic ? "." : "provider");
     fs.mkdirSync(resultsDir, { recursive: true });
     fs.writeFileSync(
       path.join(resultsDir, "latest.json"),

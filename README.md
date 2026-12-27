@@ -14,7 +14,7 @@ Ask for a spicy vegetarian dinner under ₹300, see why each dish qualified, cha
 
 Select **Try Instant Demo** for a fresh vegetarian Bengaluru profile excluding peanut. Or sign up with email and password to save preferences. Try “Bhai kuch spicy veg 900 ke andar”, “add the first one”, “isko do kar do”, then “preview order”. Check the total before approving. Ask “Mera order kahan hai?” or open Orders. Group Orders accepts separate diners through a shared invitation.
 
-The deployed assistant uses guided English and Hinglish rules and real MCP calls. Optional Gemini or OpenAI-compatible interpretation requires provider access. Some Hindi phrases are recognised. Browser dictation requires permission and supported speech services. Always review the transcript. Menu allergen flags cannot verify kitchen practices or cross-contact. Images are [generated illustrations](docs/ASSETS.md).
+The deployed assistant uses Gemini 3.1 Flash-Lite for request interpretation, with English and Hinglish fallback rules and real MCP calls. Some Hindi phrases are recognised. Browser dictation requires permission and supported speech services. Always review the transcript. Menu allergen flags cannot verify kitchen practices or cross-contact. Images are [generated illustrations](docs/ASSETS.md).
 
 ## How it runs
 
@@ -80,7 +80,7 @@ node scripts/release-browser.mjs
 
 [Recorded deterministic run](evals/results/latest.md) · [Case details](evals/results/latest.json) · [Acceptance evidence](docs/RELEASE_CHECKLIST.md)
 
-173 Vitest checks and four browser journeys passed locally. All 40 official and 120 extended cases passed their assertions. Of these, 135 exercise conversation logic and 25 check services. No live model was used. This measures specific assertions, including justified refusals. There are 13 distinct official texts. Results do not predict hidden-task performance. No public endpoint runs paid evaluations.
+175 Vitest checks and four browser journeys passed locally. All 40 official and 120 extended cases passed their assertions. Of these, 135 exercise conversation logic and 25 check services. This baseline uses the offline parser. Provider-enabled reports are written separately to evals/results/provider. This measures specific assertions, including justified refusals. There are 13 distinct official texts. Results do not predict hidden-task performance. No public endpoint runs paid evaluations.
 
 [Requirements](docs/REQUIREMENTS_MATRIX.md) · [Known limits](docs/JUDGING.md) · [AI disclosure](AI_USAGE.md) · [Before](docs/before/) · [After](docs/after/)
 

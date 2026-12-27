@@ -38,7 +38,7 @@ export function getLlmProviderStatus(): LlmProviderStatus {
   return {
     configured: Boolean(geminiKey || (fallbackKey && fallbackBaseUrl)),
     primaryProvider: geminiKey ? "gemini" : null,
-    primaryModel: geminiKey ? process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash" : null,
+    primaryModel: geminiKey ? process.env.GEMINI_MODEL?.trim() || "gemini-3.1-flash-lite" : null,
     fallbackConfigured: Boolean(fallbackKey && fallbackBaseUrl),
     fallbackProvider: fallbackKey ? process.env.LLM_FALLBACK_PROVIDER?.trim() || "openai-compatible" : null,
     fallbackModel: fallbackKey ? process.env.LLM_FALLBACK_MODEL?.trim() || "gpt-4o-mini" : null,
@@ -52,7 +52,10 @@ export function estimateCostUsd(model: string, inputTokens: number, outputTokens
   const m = model.toLowerCase();
   let inPerM = 0.15;
   let outPerM = 0.6;
-  if (m.includes("2.5-pro")) {
+  if (m.includes("3.1-flash-lite")) {
+    inPerM = 0.25;
+    outPerM = 1.5;
+  } else if (m.includes("2.5-pro")) {
     inPerM = 1.25;
     outPerM = 10.0;
   } else if (m.includes("2.5-flash") || m.includes("2.0-flash")) {
@@ -311,7 +314,7 @@ export async function generateLlmStep(params: {
 }): Promise<LlmStepResult> {
   const timeoutMs = params.timeoutMs ?? 20_000;
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
-  const geminiModel = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+  const geminiModel = process.env.GEMINI_MODEL?.trim() || "gemini-3.1-flash-lite";
   const fallbackKey = process.env.LLM_FALLBACK_API_KEY?.trim();
   const fallbackBaseUrl = process.env.LLM_FALLBACK_BASE_URL?.trim();
   const fallbackModel = process.env.LLM_FALLBACK_MODEL?.trim() || "gpt-4o-mini";

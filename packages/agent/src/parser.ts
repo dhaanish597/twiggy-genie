@@ -340,17 +340,18 @@ export function parseDeterministicConstraints(
     next.cuisine = requestedCuisine;
   }
   if (requestedDish) next.query = requestedDish;
+  // Preserve short dish names outside the catalog so an empty search stays empty.
+  const subject = foodText.replace(/\s+(?:under|below|within|up to)\s*(?:₹|rs\.?)?\s*[\d,]+(?:\s*rupees)?[.!?]?$/i, "");
+  const name = subject
+    .replace(/^(?:order|add|get me|find me|i want|show me)\s+(?:a\s+|an\s+)?/, "")
+    .replace(/[.!?]$/, "");
   if (
-    !requestedDish &&
-    /^(?:order|add|get me|find me|i want)\s+(?:a\s+|an\s+)?[a-z-]+(?:\s+[a-z-]+)?[.!]?$/.test(foodText) &&
-    !/\b(something|anything|meals?|breakfast|dinner|lunch|snacks?|spicy|mild|healthy|veg|jain|food|dessert|sweet|one|it|that|this|first|second|third|fourth|usual|order|from|cart)\b/.test(
-      foodText.replace(/^order /, ""),
-    ) &&
-    !requestedCuisine
+    !requestedDish && !requestedCuisine &&
+    (subject !== foodText || /^(?:order|add|get me|find me|i want|show me)\s+/.test(subject)) &&
+    /^[a-z-]+(?:\s+[a-z-]+)?$/.test(name) &&
+    !/\b(something|anything|meals?|breakfast|dinner|lunch|snacks?|spicy|mild|healthy|veg|vegetarian|non|jain|food|desserts?|sweet|one|it|that|this|first|second|third|fourth|usual|order|from|cart|cheap|options?|dishes|kuch|no|without|avoid|allergy|faster|more|keep|make|show|only|delivery|high|protein)\b/.test(name)
   ) {
-    next.query = foodText
-      .replace(/^(?:order|add|get me|find me|i want)\s+(?:a\s+|an\s+)?/, "")
-      .replace(/[.!]$/, "");
+    next.query = name;
   }
   if (
     /\b(?:plan|complete lunch|meals?|dinner|lunch|logon?)\b/.test(lower) &&

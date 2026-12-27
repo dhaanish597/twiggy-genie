@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { createDatabase, evalRuns, evalCases } from "../../packages/database/dist/index.js";
 if (!process.env.DATABASE_URL) throw new Error("Choose a destination database explicitly.");
-const raw = readFileSync("evals/results/latest.json", "utf8");
+const raw = readFileSync(process.argv[2] ?? "evals/results/latest.json", "utf8");
 if (/tg_[\w-]{30,}|Bearer |postgres(ql)?:\/\//i.test(raw)) throw new Error("Report requires a privacy review.");
 const {run,cases} = JSON.parse(raw);
 if (cases.length !== run.totalCases || !run.createdAt) throw new Error("Incomplete report");

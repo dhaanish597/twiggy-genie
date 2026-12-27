@@ -12,7 +12,7 @@
 - [x] Local tests for closure, diet, allergens, budget, versioning, expiry, price changes, session limits, group ownership and replay. Confirmed user-scoped pending previews and retained limits.
 - [x] [Hosted five-turn conversation](release/live-order.txt), actual MCP traces, “Isko do kar do”, explicit confirmation, reload, every simulated delivery stage over SSE and delivered receipt after a second reload.
 - [x] Recommendation evidence, preference memory, party planner, IST slots and clarification. Checked safe refusal when constraints conflict. Seven catalogue allergen types only.
-- [x] Public dashboard record evalrun_bcd75a94299c17a2524d matches the final local 160-case report. All 40 official and 120 extended passed recorded assertions with zero flagged diet, allergen, budget, unauthorised or duplicate-order events. 1.83 MCP calls per conversational case. All-case mean 13 ms, median 12 ms, p95 28 ms on local PostgreSQL. Zero model input and output tokens and $0 inference. See [JSON](../evals/results/latest.json). Deterministic evaluation cannot establish provider performance.
+- [x] Offline regression run evalrun_54c24d7b6d1f45f450b5. All 40 official and 120 extended passed recorded assertions with zero flagged diet, allergen, budget, unauthorised or duplicate-order events. 1.83 MCP calls per conversational case. All-case mean 13.7 ms, median 12 ms, p95 33 ms on local PostgreSQL. Zero model input and output tokens and $0 inference. See [JSON](../evals/results/latest.json). Deterministic evaluation cannot establish provider performance.
 - [x] Six hosted viewport checks and screenshot review. 47 hosted WebPs matched their local bytes including all 46 normalized dish families and the welcome photo. No missing loaded image or horizontal overflow in measured demo states.
 - [x] Dependency audit, redacted secret scan, CI automation, Render build, Neon migration, seed, release instructions, rollback, architecture, AI disclosure and interview guide. No paid resources purchased. [GitHub CI](https://github.com/dhaanish597/twiggy-genie/actions/runs/51803987312).
 
@@ -33,7 +33,7 @@ Vite entry JS grew from 475.48 to 490.58 kB, gzip from 147.48 to 154.11 kB. A se
 
 ## Remaining verification and external dependencies
 
-- [ ] Authorised provider key and free or approved quota for real-model evaluation, model selection and HTTPS conversation. Inspect per-turn mode, including fallbacks. The public app currently runs the controller and MCP without inference.
+- [x] Gemini 3.1 Flash-Lite enabled for interpretation. Check per-turn mode for actual inference.
 - [ ] Physical speech input, transcript accuracy, microphone permission UX and audible quality on a supported device. Headless Chrome exposed 180 voices and transitioned through speaking and finished after Replay. Chromium also passed the explicit unsupported-browser fallback test.
 - [ ] Full physical-device accessibility, every possible button state and long-running load/availability testing. No universal no-defect or secret-free guarantee. A stable service through January 31 depends on quotas and host availability. Use [operations guidance](DEPLOYMENT.md).
 - [ ] Human walkthrough and competition form. No submission has been made. Repository access is private. Provide reviewer access if required by the organisers.

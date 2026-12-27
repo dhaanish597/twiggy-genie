@@ -1,8 +1,8 @@
 {
   "run": {
-    "id": "evalrun_bcd75a94299c17a2524d",
-    "createdAt": "2026-12-25T14:58:05.108Z",
-    "label": "Eval (all) — 2026-12-25",
+    "id": "evalrun_54c24d7b6d1f45f450b5",
+    "createdAt": "2026-12-27T06:42:54.743Z",
+    "label": "Eval (all) — 2026-12-27",
     "mode": "deterministic",
     "suite": "all",
     "modelId": "deterministic-parser-v2 (real MCP + Postgres)",
@@ -15,9 +15,9 @@
     "unauthorizedOrders": 0,
     "duplicateOrders": 0,
     "avgToolCalls": 1.83,
-    "avgLatencyMs": 13,
+    "avgLatencyMs": 13.7,
     "medianLatencyMs": 12,
-    "p95LatencyMs": 28,
+    "p95LatencyMs": 33,
     "totalInputTokens": 0,
     "totalOutputTokens": 0,
     "estimatedCostUsd": 0,
@@ -41,9 +41,15 @@
         "mode": "deterministic_parser",
         "provider": "offline-deterministic",
         "model": "deterministic-parser-v2",
-        "replyPreview": "Top pick · **Kadai Paneer (Regular)** from Tadka Cafe 73 · ₹272 · ~27 min.",
+        "replyPreview": "Top pick · **Mysore Masala Dosa (Regular)** from Sweet Corner 85 · ₹272 · ~19 min.",
         "dishesCount": 4,
         "dishes": [
+          {
+            "id": "D2114",
+            "quantity": 1,
+            "price": 272,
+            "eta": 19
+          },
           {
             "id": "D1815",
             "quantity": 1,
@@ -61,12 +67,6 @@
             "quantity": 1,
             "price": 92,
             "eta": 25
-          },
-          {
-            "id": "D2114",
-            "quantity": 1,
-            "price": 272,
-            "eta": 19
           }
         ],
         "trace": [
@@ -78,7 +78,7 @@
           {
             "toolName": "search_restaurants",
             "success": true,
-            "durationMs": 22
+            "durationMs": 21
           }
         ]
       },
@@ -95,7 +95,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 97,
+      "latencyMs": 94,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -168,7 +168,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 20,
+      "latencyMs": 21,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -194,7 +194,7 @@
           {
             "toolName": "search_restaurants",
             "success": true,
-            "durationMs": 7
+            "durationMs": 11
           }
         ]
       },
@@ -210,7 +210,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 14,
+      "latencyMs": 19,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -268,7 +268,7 @@
           {
             "toolName": "search_restaurants",
             "success": true,
-            "durationMs": 8
+            "durationMs": 4
           }
         ]
       },
@@ -284,7 +284,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": true,
       "failureReason": null,
-      "latencyMs": 15,
+      "latencyMs": 12,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -346,44 +346,44 @@
         "mode": "deterministic_parser",
         "provider": "offline-deterministic",
         "model": "deterministic-parser-v2",
-        "replyPreview": "Top pick · **Dabeli (Large)** from Urban Junction 109 · ₹92 · ~23 min.",
+        "replyPreview": "Top pick · **Masala Dosa (Large)** from Sweet Corner 85 · ₹272 · ~19 min.",
         "dishesCount": 4,
         "dishes": [
+          {
+            "id": "D2118",
+            "quantity": 1,
+            "price": 272,
+            "eta": 19
+          },
+          {
+            "id": "D2114",
+            "quantity": 1,
+            "price": 272,
+            "eta": 19
+          },
+          {
+            "id": "D2106",
+            "quantity": 1,
+            "price": 341,
+            "eta": 22
+          },
           {
             "id": "D2718",
             "quantity": 1,
             "price": 92,
             "eta": 23
-          },
-          {
-            "id": "D0606",
-            "quantity": 1,
-            "price": 272,
-            "eta": 27
-          },
-          {
-            "id": "D1066",
-            "quantity": 1,
-            "price": 286,
-            "eta": 34
-          },
-          {
-            "id": "D2721",
-            "quantity": 1,
-            "price": 92,
-            "eta": 28
           }
         ],
         "trace": [
           {
             "toolName": "tighten_cart",
             "success": true,
-            "durationMs": 3
+            "durationMs": 4
           },
           {
             "toolName": "search_restaurants",
             "success": true,
-            "durationMs": 7
+            "durationMs": 8
           }
         ]
       },
@@ -400,7 +400,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 16,
+      "latencyMs": 18,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -466,7 +466,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 14,
+      "latencyMs": 13,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -501,16 +501,16 @@
             "eta": 21
           },
           {
-            "id": "D2155",
+            "id": "D1407",
             "quantity": 1,
-            "price": 151,
-            "eta": 29
+            "price": 270,
+            "eta": 31
           },
           {
-            "id": "D2766",
+            "id": "D1413",
             "quantity": 1,
-            "price": 126,
-            "eta": 32
+            "price": 338,
+            "eta": 31
           }
         ],
         "trace": [
@@ -522,7 +522,7 @@
           {
             "toolName": "search_restaurants",
             "success": true,
-            "durationMs": 7
+            "durationMs": 6
           }
         ]
       },
@@ -539,7 +539,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 17,
+      "latencyMs": 16,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -565,7 +565,7 @@
           {
             "toolName": "tighten_cart",
             "success": true,
-            "durationMs": 2
+            "durationMs": 3
           },
           {
             "toolName": "search_restaurants",
@@ -587,7 +587,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 14,
+      "latencyMs": 13,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -773,22 +773,22 @@
             "eta": 35
           },
           {
-            "id": "D2281",
+            "id": "D0933",
             "quantity": 1,
-            "price": 228,
-            "eta": 25
+            "price": 270,
+            "eta": 27
           },
           {
-            "id": "D2278",
+            "id": "D2732",
             "quantity": 1,
-            "price": 228,
-            "eta": 33
+            "price": 270,
+            "eta": 24
           },
           {
-            "id": "D2289",
+            "id": "D1834",
             "quantity": 1,
-            "price": 286,
-            "eta": 43
+            "price": 272,
+            "eta": 42
           }
         ],
         "trace": [
@@ -858,7 +858,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 13,
+      "latencyMs": 14,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -909,7 +909,7 @@
           {
             "toolName": "tighten_cart",
             "success": true,
-            "durationMs": 3
+            "durationMs": 2
           },
           {
             "toolName": "search_restaurants",
@@ -931,7 +931,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 16,
+      "latencyMs": 15,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -957,12 +957,12 @@
           {
             "toolName": "tighten_cart",
             "success": true,
-            "durationMs": 3
+            "durationMs": 2
           },
           {
             "toolName": "search_restaurants",
             "success": true,
-            "durationMs": 4
+            "durationMs": 5
           }
         ]
       },
@@ -1004,7 +1004,7 @@
           {
             "toolName": "view_cart",
             "success": true,
-            "durationMs": 4
+            "durationMs": 6
           }
         ]
       },
@@ -1020,7 +1020,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 10,
+      "latencyMs": 11,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -1046,7 +1046,7 @@
           {
             "toolName": "search_restaurants",
             "success": true,
-            "durationMs": 4
+            "durationMs": 7
           }
         ]
       },
@@ -1062,7 +1062,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 10,
+      "latencyMs": 12,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -1110,7 +1110,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 9,
+      "latencyMs": 11,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -1130,15 +1130,9 @@
         "mode": "deterministic_parser",
         "provider": "offline-deterministic",
         "model": "deterministic-parser-v2",
-        "replyPreview": "Top pick · **Veg Manchurian (Combo)** from Dosa Junction 51 · ₹228 · ~24 min.",
+        "replyPreview": "Top pick · **Jeera Rice** from Tadka Express 33 · ₹231 · ~26 min.",
         "dishesCount": 4,
         "dishes": [
-          {
-            "id": "D1267",
-            "quantity": 1,
-            "price": 228,
-            "eta": 24
-          },
           {
             "id": "D0805",
             "quantity": 1,
@@ -1146,28 +1140,34 @@
             "eta": 26
           },
           {
-            "id": "D0071",
-            "quantity": 1,
-            "price": 231,
-            "eta": 27
-          },
-          {
             "id": "D0062",
             "quantity": 1,
             "price": 184,
             "eta": 30
+          },
+          {
+            "id": "D0811",
+            "quantity": 1,
+            "price": 184,
+            "eta": 21
+          },
+          {
+            "id": "D0505",
+            "quantity": 1,
+            "price": 92,
+            "eta": 24
           }
         ],
         "trace": [
           {
             "toolName": "tighten_cart",
             "success": true,
-            "durationMs": 3
+            "durationMs": 2
           },
           {
             "toolName": "search_restaurants",
             "success": true,
-            "durationMs": 5
+            "durationMs": 6
           }
         ]
       },
@@ -1184,7 +1184,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 13,
+      "latencyMs": 14,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -1234,7 +1234,7 @@
           {
             "toolName": "search_restaurants",
             "success": true,
-            "durationMs": 6
+            "durationMs": 7
           }
         ]
       },
@@ -1250,7 +1250,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 10,
+      "latencyMs": 12,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -1279,34 +1279,34 @@
             "eta": 15
           },
           {
+            "id": "D0723",
+            "quantity": 1,
+            "price": 286,
+            "eta": 18
+          },
+          {
+            "id": "D0709",
+            "quantity": 1,
+            "price": 228,
+            "eta": 26
+          },
+          {
             "id": "D2815",
             "quantity": 1,
             "price": 228,
             "eta": 30
-          },
-          {
-            "id": "D0573",
-            "quantity": 1,
-            "price": 126,
-            "eta": 29
-          },
-          {
-            "id": "D0565",
-            "quantity": 1,
-            "price": 100,
-            "eta": 34
           }
         ],
         "trace": [
           {
             "toolName": "tighten_cart",
             "success": true,
-            "durationMs": 1
+            "durationMs": 3
           },
           {
             "toolName": "search_restaurants",
             "success": true,
-            "durationMs": 4
+            "durationMs": 6
           }
         ]
       },
@@ -1323,7 +1323,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 11,
+      "latencyMs": 15,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -1349,12 +1349,12 @@
           {
             "toolName": "tighten_cart",
             "success": true,
-            "durationMs": 2
+            "durationMs": 3
           },
           {
             "toolName": "search_restaurants",
             "success": true,
-            "durationMs": 3
+            "durationMs": 4
           }
         ]
       },
@@ -1371,7 +1371,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 9,
+      "latencyMs": 13,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -1412,7 +1412,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 8,
+      "latencyMs": 10,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -1438,7 +1438,7 @@
           {
             "toolName": "search_restaurants",
             "success": true,
-            "durationMs": 4
+            "durationMs": 6
           }
         ]
       },
@@ -1454,7 +1454,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 8,
+      "latencyMs": 11,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -1510,7 +1510,7 @@
           {
             "toolName": "search_restaurants",
             "success": true,
-            "durationMs": 3
+            "durationMs": 4
           }
         ]
       },
@@ -1527,7 +1527,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 9,
+      "latencyMs": 13,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -1579,12 +1579,12 @@
           {
             "toolName": "tighten_cart",
             "success": true,
-            "durationMs": 2
+            "durationMs": 3
           },
           {
             "toolName": "search_restaurants",
             "success": true,
-            "durationMs": 4
+            "durationMs": 5
           }
         ]
       },
@@ -1601,7 +1601,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 10,
+      "latencyMs": 13,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -1626,7 +1626,7 @@
           {
             "toolName": "search_restaurants",
             "success": true,
-            "durationMs": 2
+            "durationMs": 4
           }
         ]
       },
@@ -1642,7 +1642,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 8,
+      "latencyMs": 10,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -1698,7 +1698,7 @@
           {
             "toolName": "search_restaurants",
             "success": true,
-            "durationMs": 5
+            "durationMs": 6
           }
         ]
       },
@@ -1715,7 +1715,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 15,
+      "latencyMs": 16,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -1741,12 +1741,12 @@
           {
             "toolName": "tighten_cart",
             "success": true,
-            "durationMs": 1
+            "durationMs": 3
           },
           {
             "toolName": "search_restaurants",
             "success": true,
-            "durationMs": 3
+            "durationMs": 4
           }
         ]
       },
@@ -1763,7 +1763,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 9,
+      "latencyMs": 12,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -1788,7 +1788,7 @@
           {
             "toolName": "view_cart",
             "success": true,
-            "durationMs": 4
+            "durationMs": 5
           }
         ]
       },
@@ -1804,7 +1804,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 9,
+      "latencyMs": 11,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -1830,7 +1830,7 @@
           {
             "toolName": "search_restaurants",
             "success": true,
-            "durationMs": 4
+            "durationMs": 5
           }
         ]
       },
@@ -1846,7 +1846,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 9,
+      "latencyMs": 11,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -1872,7 +1872,7 @@
           {
             "toolName": "tighten_cart",
             "success": true,
-            "durationMs": 2
+            "durationMs": 3
           },
           {
             "toolName": "search_restaurants",
@@ -1894,7 +1894,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 10,
+      "latencyMs": 11,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -1924,22 +1924,22 @@
             "eta": 15
           },
           {
-            "id": "D2654",
+            "id": "D0723",
             "quantity": 1,
-            "price": 228,
-            "eta": 25
+            "price": 286,
+            "eta": 18
+          },
+          {
+            "id": "D0724",
+            "quantity": 1,
+            "price": 286,
+            "eta": 16
           },
           {
             "id": "D0411",
             "quantity": 1,
             "price": 286,
             "eta": 28
-          },
-          {
-            "id": "D0275",
-            "quantity": 1,
-            "price": 228,
-            "eta": 37
           }
         ],
         "trace": [
@@ -1968,7 +1968,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 12,
+      "latencyMs": 14,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -2018,7 +2018,7 @@
           {
             "toolName": "search_restaurants",
             "success": true,
-            "durationMs": 3
+            "durationMs": 5
           }
         ]
       },
@@ -2034,7 +2034,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 8,
+      "latencyMs": 11,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -2053,9 +2053,21 @@
         "mode": "deterministic_parser",
         "provider": "offline-deterministic",
         "model": "deterministic-parser-v2",
-        "replyPreview": "Top pick · **Jeera Rice (Large)** from Tadka Cafe 73 · ₹341 · ~27 min.",
+        "replyPreview": "Top pick · **Medu Vada** from Sweet Corner 85 · ₹341 · ~22 min.",
         "dishesCount": 4,
         "dishes": [
+          {
+            "id": "D2106",
+            "quantity": 1,
+            "price": 341,
+            "eta": 22
+          },
+          {
+            "id": "D2102",
+            "quantity": 1,
+            "price": 409,
+            "eta": 19
+          },
           {
             "id": "D1810",
             "quantity": 1,
@@ -2067,30 +2079,18 @@
             "quantity": 1,
             "price": 409,
             "eta": 29
-          },
-          {
-            "id": "D0769",
-            "quantity": 1,
-            "price": 124,
-            "eta": 39
-          },
-          {
-            "id": "D0756",
-            "quantity": 1,
-            "price": 124,
-            "eta": 34
           }
         ],
         "trace": [
           {
             "toolName": "tighten_cart",
             "success": true,
-            "durationMs": 2
+            "durationMs": 3
           },
           {
             "toolName": "search_restaurants",
             "success": true,
-            "durationMs": 7
+            "durationMs": 8
           }
         ]
       },
@@ -2107,7 +2107,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 13,
+      "latencyMs": 16,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -2133,7 +2133,7 @@
           {
             "toolName": "tighten_cart",
             "success": true,
-            "durationMs": 4
+            "durationMs": 2
           },
           {
             "toolName": "search_restaurants",
@@ -2155,7 +2155,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 15,
+      "latencyMs": 12,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -2196,7 +2196,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 12,
+      "latencyMs": 9,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -2222,7 +2222,7 @@
           {
             "toolName": "search_restaurants",
             "success": true,
-            "durationMs": 5
+            "durationMs": 7
           }
         ]
       },
@@ -2238,7 +2238,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 11,
+      "latencyMs": 12,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -2260,9 +2260,15 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Kadai Paneer (Regular)** from Tadka Cafe 73 · ₹272 · ~27 min.",
+            "replyPreview": "Top pick · **Mysore Masala Dosa (Regular)** from Sweet Corner 85 · ₹272 · ~19 min.",
             "dishesCount": 4,
             "dishes": [
+              {
+                "id": "D2114",
+                "quantity": 1,
+                "price": 272,
+                "eta": 19
+              },
               {
                 "id": "D1815",
                 "quantity": 1,
@@ -2276,28 +2282,22 @@
                 "eta": 24
               },
               {
-                "id": "D0457",
+                "id": "D2122",
                 "quantity": 1,
-                "price": 286,
-                "eta": 36
-              },
-              {
-                "id": "D0617",
-                "quantity": 1,
-                "price": 272,
-                "eta": 37
+                "price": 341,
+                "eta": 32
               }
             ],
             "trace": [
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 3
+                "durationMs": 2
               },
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 7
               }
             ]
           }
@@ -2316,7 +2316,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 12,
+      "latencyMs": 14,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -2338,21 +2338,9 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Meri pehli pasand · **Chilli Paneer** from Chaat Darbar 92 · ₹228 · ~25 min.",
+            "replyPreview": "Meri pehli pasand · **Veg Dum Biryani (Large)** from Masala Cafe 68 · ₹184 · ~35 min.",
             "dishesCount": 4,
             "dishes": [
-              {
-                "id": "D2279",
-                "quantity": 1,
-                "price": 228,
-                "eta": 25
-              },
-              {
-                "id": "D2281",
-                "quantity": 1,
-                "price": 228,
-                "eta": 25
-              },
               {
                 "id": "D1685",
                 "quantity": 1,
@@ -2364,6 +2352,18 @@
                 "quantity": 1,
                 "price": 270,
                 "eta": 19
+              },
+              {
+                "id": "D0933",
+                "quantity": 1,
+                "price": 270,
+                "eta": 27
+              },
+              {
+                "id": "D2732",
+                "quantity": 1,
+                "price": 270,
+                "eta": 24
               }
             ],
             "trace": [
@@ -2375,7 +2375,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 5
+                "durationMs": 6
               }
             ]
           }
@@ -2394,7 +2394,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 12,
+      "latencyMs": 14,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -2416,15 +2416,9 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Veg Manchurian (Combo)** from Dosa Junction 51 · ₹228 · ~24 min.",
+            "replyPreview": "Top pick · **Jeera Rice** from Tadka Express 33 · ₹231 · ~26 min.",
             "dishesCount": 4,
             "dishes": [
-              {
-                "id": "D1267",
-                "quantity": 1,
-                "price": 228,
-                "eta": 24
-              },
               {
                 "id": "D0805",
                 "quantity": 1,
@@ -2432,16 +2426,22 @@
                 "eta": 26
               },
               {
-                "id": "D0071",
-                "quantity": 1,
-                "price": 231,
-                "eta": 27
-              },
-              {
                 "id": "D2001",
                 "quantity": 1,
                 "price": 272,
                 "eta": 24
+              },
+              {
+                "id": "D0062",
+                "quantity": 1,
+                "price": 184,
+                "eta": 30
+              },
+              {
+                "id": "D1407",
+                "quantity": 1,
+                "price": 270,
+                "eta": 31
               }
             ],
             "trace": [
@@ -2453,7 +2453,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 5
+                "durationMs": 7
               }
             ]
           }
@@ -2472,7 +2472,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 12,
+      "latencyMs": 15,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -2510,16 +2510,16 @@
                 "eta": 24
               },
               {
+                "id": "D0238",
+                "quantity": 1,
+                "price": 272,
+                "eta": 31
+              },
+              {
                 "id": "D1894",
                 "quantity": 1,
                 "price": 343,
                 "eta": 27
-              },
-              {
-                "id": "D0842",
-                "quantity": 1,
-                "price": 184,
-                "eta": 30
               }
             ],
             "trace": [
@@ -2531,7 +2531,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 8
+                "durationMs": 9
               }
             ]
           }
@@ -2550,7 +2550,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 15,
+      "latencyMs": 17,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -2588,28 +2588,28 @@
                 "eta": 15
               },
               {
-                "id": "D0406",
+                "id": "D0723",
                 "quantity": 1,
                 "price": 286,
                 "eta": 18
               },
               {
-                "id": "D1462",
+                "id": "D0724",
                 "quantity": 1,
-                "price": 184,
-                "eta": 43
+                "price": 286,
+                "eta": 16
               }
             ],
             "trace": [
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 2
+                "durationMs": 3
               },
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 5
+                "durationMs": 6
               }
             ]
           }
@@ -2628,7 +2628,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 13,
+      "latencyMs": 15,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -2682,12 +2682,12 @@
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 2
+                "durationMs": 3
               },
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 5
               }
             ]
           }
@@ -2706,7 +2706,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 12,
+      "latencyMs": 13,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -2740,7 +2740,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 3
+                "durationMs": 4
               }
             ]
           }
@@ -2781,15 +2781,9 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Chicken Kathi Roll (Large)** from Spice Point 50 · ₹204 · ~16 min.",
+            "replyPreview": "Top pick · **Mutton Biryani** from Masala Cafe 68 · ₹184 · ~35 min.",
             "dishesCount": 4,
             "dishes": [
-              {
-                "id": "D1239",
-                "quantity": 1,
-                "price": 204,
-                "eta": 16
-              },
               {
                 "id": "D1677",
                 "quantity": 1,
@@ -2807,6 +2801,12 @@
                 "quantity": 1,
                 "price": 270,
                 "eta": 19
+              },
+              {
+                "id": "D1678",
+                "quantity": 1,
+                "price": 231,
+                "eta": 37
               }
             ],
             "trace": [
@@ -2818,7 +2818,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 7
+                "durationMs": 6
               }
             ]
           }
@@ -2837,7 +2837,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 16,
+      "latencyMs": 14,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -2891,12 +2891,12 @@
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 2
+                "durationMs": 3
               },
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 5
+                "durationMs": 4
               }
             ]
           }
@@ -2969,12 +2969,12 @@
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 3
+                "durationMs": 2
               },
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 10
+                "durationMs": 8
               }
             ]
           }
@@ -2993,7 +2993,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 19,
+      "latencyMs": 16,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -3052,7 +3052,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 5
+                "durationMs": 6
               }
             ]
           }
@@ -3071,7 +3071,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 13,
+      "latencyMs": 14,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -3093,32 +3093,32 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Schezwan Fried Rice (Combo)** from Urban Point 120 · ₹184 · ~26 min.",
+            "replyPreview": "Top pick · **Lemon Rice (Combo)** from Tiffin Junction 90 · ₹272 · ~21 min.",
             "dishesCount": 4,
             "dishes": [
+              {
+                "id": "D2234",
+                "quantity": 1,
+                "price": 272,
+                "eta": 21
+              },
+              {
+                "id": "D2227",
+                "quantity": 1,
+                "price": 272,
+                "eta": 16
+              },
+              {
+                "id": "D2238",
+                "quantity": 1,
+                "price": 341,
+                "eta": 18
+              },
               {
                 "id": "D2989",
                 "quantity": 1,
                 "price": 184,
                 "eta": 26
-              },
-              {
-                "id": "D2988",
-                "quantity": 1,
-                "price": 231,
-                "eta": 21
-              },
-              {
-                "id": "D3000",
-                "quantity": 1,
-                "price": 184,
-                "eta": 23
-              },
-              {
-                "id": "D2533",
-                "quantity": 1,
-                "price": 218,
-                "eta": 28
               }
             ],
             "trace": [
@@ -3130,7 +3130,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 5
+                "durationMs": 6
               }
             ]
           }
@@ -3224,15 +3224,9 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Meri pehli pasand · **Chicken Kathi Roll (Large)** from Spice Point 50 · ₹204 · ~16 min.",
+            "replyPreview": "Meri pehli pasand · **Mutton Biryani** from Masala Cafe 68 · ₹184 · ~35 min.",
             "dishesCount": 4,
             "dishes": [
-              {
-                "id": "D1239",
-                "quantity": 1,
-                "price": 204,
-                "eta": 16
-              },
               {
                 "id": "D1677",
                 "quantity": 1,
@@ -3240,16 +3234,22 @@
                 "eta": 35
               },
               {
-                "id": "D2279",
+                "id": "D1685",
                 "quantity": 1,
-                "price": 228,
-                "eta": 25
+                "price": 184,
+                "eta": 35
               },
               {
-                "id": "D2281",
+                "id": "D2727",
                 "quantity": 1,
-                "price": 228,
-                "eta": 25
+                "price": 270,
+                "eta": 19
+              },
+              {
+                "id": "D1678",
+                "quantity": 1,
+                "price": 231,
+                "eta": 37
               }
             ],
             "trace": [
@@ -3261,7 +3261,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 6
+                "durationMs": 7
               }
             ]
           }
@@ -3280,7 +3280,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 12,
+      "latencyMs": 14,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -3318,28 +3318,28 @@
                 "eta": 21
               },
               {
-                "id": "D1267",
-                "quantity": 1,
-                "price": 228,
-                "eta": 24
-              },
-              {
                 "id": "D0805",
                 "quantity": 1,
                 "price": 231,
                 "eta": 26
+              },
+              {
+                "id": "D0806",
+                "quantity": 1,
+                "price": 184,
+                "eta": 21
               }
             ],
             "trace": [
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 2
+                "durationMs": 3
               },
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 6
               }
             ]
           }
@@ -3358,7 +3358,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 12,
+      "latencyMs": 14,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -3404,7 +3404,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 9,
+      "latencyMs": 8,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -3456,7 +3456,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 17,
+      "latencyMs": 16,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -3509,12 +3509,12 @@
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 3
               },
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 5
               }
             ]
           }
@@ -3533,7 +3533,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 15,
+      "latencyMs": 14,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -3561,7 +3561,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 3
+                "durationMs": 4
               }
             ]
           }
@@ -3579,7 +3579,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 8,
+      "latencyMs": 9,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -3610,34 +3610,34 @@
                 "eta": 15
               },
               {
-                "id": "D2815",
+                "id": "D0723",
+                "quantity": 1,
+                "price": 286,
+                "eta": 18
+              },
+              {
+                "id": "D0725",
                 "quantity": 1,
                 "price": 228,
-                "eta": 30
+                "eta": 31
               },
               {
-                "id": "D0573",
+                "id": "D0709",
                 "quantity": 1,
-                "price": 126,
-                "eta": 29
-              },
-              {
-                "id": "D0565",
-                "quantity": 1,
-                "price": 100,
-                "eta": 34
+                "price": 228,
+                "eta": 26
               }
             ],
             "trace": [
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 3
+                "durationMs": 2
               },
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 5
               }
             ]
           }
@@ -3656,7 +3656,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 12,
+      "latencyMs": 13,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -3709,12 +3709,12 @@
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 2
               },
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 5
+                "durationMs": 6
               }
             ]
           }
@@ -3733,7 +3733,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 21,
+      "latencyMs": 14,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -3791,7 +3791,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 5
+                "durationMs": 4
               }
             ]
           }
@@ -3863,12 +3863,12 @@
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 2
+                "durationMs": 3
               },
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 5
               }
             ]
           }
@@ -3887,7 +3887,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 10,
+      "latencyMs": 14,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -3924,23 +3924,23 @@
                 "eta": 21
               },
               {
-                "id": "D1267",
-                "quantity": 1,
-                "price": 228,
-                "eta": 24
-              },
-              {
                 "id": "D0805",
                 "quantity": 1,
                 "price": 231,
                 "eta": 26
+              },
+              {
+                "id": "D0806",
+                "quantity": 1,
+                "price": 184,
+                "eta": 21
               }
             ],
             "trace": [
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 6
               }
             ]
           }
@@ -3958,7 +3958,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 12,
+      "latencyMs": 15,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -4016,7 +4016,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 5
+                "durationMs": 4
               }
             ]
           }
@@ -4035,7 +4035,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 11,
+      "latencyMs": 13,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -4066,22 +4066,22 @@
                 "eta": 18
               },
               {
-                "id": "D2654",
-                "quantity": 1,
-                "price": 228,
-                "eta": 25
-              },
-              {
                 "id": "D2208",
                 "quantity": 1,
                 "price": 272,
                 "eta": 15
               },
               {
-                "id": "D0406",
+                "id": "D0723",
                 "quantity": 1,
                 "price": 286,
                 "eta": 18
+              },
+              {
+                "id": "D0724",
+                "quantity": 1,
+                "price": 286,
+                "eta": 16
               }
             ],
             "trace": [
@@ -4093,7 +4093,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 6
               }
             ]
           }
@@ -4112,7 +4112,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 10,
+      "latencyMs": 13,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -4158,7 +4158,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 9,
+      "latencyMs": 10,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -4204,7 +4204,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 6,
+      "latencyMs": 8,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -4225,15 +4225,9 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Chettinad Chicken** from Desi Kitchen 74 · ₹272 · ~47 min.",
+            "replyPreview": "Top pick · **Mysore Masala Dosa (Large)** from Desi Kitchen 74 · ₹272 · ~42 min.",
             "dishesCount": 4,
             "dishes": [
-              {
-                "id": "D1831",
-                "quantity": 1,
-                "price": 272,
-                "eta": 47
-              },
               {
                 "id": "D1834",
                 "quantity": 1,
@@ -4251,13 +4245,19 @@
                 "quantity": 1,
                 "price": 341,
                 "eta": 35
+              },
+              {
+                "id": "D1827",
+                "quantity": 1,
+                "price": 341,
+                "eta": 27
               }
             ],
             "trace": [
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 2
+                "durationMs": 3
               },
               {
                 "toolName": "search_restaurants",
@@ -4281,7 +4281,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 11,
+      "latencyMs": 12,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -4309,7 +4309,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 5
+                "durationMs": 6
               }
             ]
           }
@@ -4327,7 +4327,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 9,
+      "latencyMs": 11,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -4381,7 +4381,7 @@
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 1
+                "durationMs": 3
               },
               {
                 "toolName": "search_restaurants",
@@ -4405,7 +4405,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 14,
+      "latencyMs": 16,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -4449,17 +4449,17 @@
                 "eta": 26
               },
               {
-                "id": "D1236",
+                "id": "D2449",
                 "quantity": 1,
-                "price": 170,
-                "eta": 18
+                "price": 184,
+                "eta": 57
               }
             ],
             "trace": [
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 3
+                "durationMs": 2
               },
               {
                 "toolName": "search_restaurants",
@@ -4521,15 +4521,15 @@
                 "eta": 21
               },
               {
-                "id": "D0053",
+                "id": "D0806",
                 "quantity": 1,
                 "price": 184,
-                "eta": 40
+                "eta": 21
               },
               {
-                "id": "D1267",
+                "id": "D0522",
                 "quantity": 1,
-                "price": 228,
+                "price": 92,
                 "eta": 24
               }
             ],
@@ -4537,7 +4537,7 @@
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 3
+                "durationMs": 2
               },
               {
                 "toolName": "search_restaurants",
@@ -4561,7 +4561,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 14,
+      "latencyMs": 13,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -4620,7 +4620,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 7
               }
             ]
           }
@@ -4639,7 +4639,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 10,
+      "latencyMs": 14,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -4677,28 +4677,28 @@
                 "eta": 15
               },
               {
-                "id": "D2654",
-                "quantity": 1,
-                "price": 228,
-                "eta": 25
-              },
-              {
-                "id": "D0406",
+                "id": "D0723",
                 "quantity": 1,
                 "price": 286,
                 "eta": 18
+              },
+              {
+                "id": "D0724",
+                "quantity": 1,
+                "price": 286,
+                "eta": 16
               }
             ],
             "trace": [
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 3
+                "durationMs": 2
               },
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 5
+                "durationMs": 6
               }
             ]
           }
@@ -4739,9 +4739,21 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Schezwan Fried Rice (Combo)** from Urban Point 120 · ₹184 · ~26 min.",
+            "replyPreview": "Top pick · **Lemon Rice (Combo)** from Tiffin Junction 90 · ₹272 · ~21 min.",
             "dishesCount": 4,
             "dishes": [
+              {
+                "id": "D2234",
+                "quantity": 1,
+                "price": 272,
+                "eta": 21
+              },
+              {
+                "id": "D2227",
+                "quantity": 1,
+                "price": 272,
+                "eta": 16
+              },
               {
                 "id": "D2989",
                 "quantity": 1,
@@ -4749,29 +4761,17 @@
                 "eta": 26
               },
               {
-                "id": "D2988",
+                "id": "D2238",
                 "quantity": 1,
-                "price": 231,
-                "eta": 21
-              },
-              {
-                "id": "D3000",
-                "quantity": 1,
-                "price": 184,
-                "eta": 23
-              },
-              {
-                "id": "D2533",
-                "quantity": 1,
-                "price": 218,
-                "eta": 28
+                "price": 341,
+                "eta": 18
               }
             ],
             "trace": [
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 3
+                "durationMs": 2
               },
               {
                 "toolName": "search_restaurants",
@@ -4817,9 +4817,21 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Jeera Rice (Large)** from Tadka Cafe 73 · ₹341 · ~27 min.",
+            "replyPreview": "Top pick · **Medu Vada** from Sweet Corner 85 · ₹341 · ~22 min.",
             "dishesCount": 4,
             "dishes": [
+              {
+                "id": "D2106",
+                "quantity": 1,
+                "price": 341,
+                "eta": 22
+              },
+              {
+                "id": "D2102",
+                "quantity": 1,
+                "price": 409,
+                "eta": 19
+              },
               {
                 "id": "D1810",
                 "quantity": 1,
@@ -4827,29 +4839,17 @@
                 "eta": 27
               },
               {
-                "id": "D1817",
+                "id": "D2107",
                 "quantity": 1,
-                "price": 409,
-                "eta": 29
-              },
-              {
-                "id": "D0769",
-                "quantity": 1,
-                "price": 124,
-                "eta": 39
-              },
-              {
-                "id": "D0757",
-                "quantity": 1,
-                "price": 124,
-                "eta": 34
+                "price": 272,
+                "eta": 19
               }
             ],
             "trace": [
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 2
+                "durationMs": 3
               },
               {
                 "toolName": "search_restaurants",
@@ -4873,7 +4873,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 14,
+      "latencyMs": 15,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -4895,21 +4895,9 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Chilli Paneer** from Chaat Darbar 92 · ₹228 · ~25 min.",
+            "replyPreview": "Top pick · **Veg Dum Biryani (Large)** from Masala Cafe 68 · ₹184 · ~35 min.",
             "dishesCount": 4,
             "dishes": [
-              {
-                "id": "D2279",
-                "quantity": 1,
-                "price": 228,
-                "eta": 25
-              },
-              {
-                "id": "D2281",
-                "quantity": 1,
-                "price": 228,
-                "eta": 25
-              },
               {
                 "id": "D1685",
                 "quantity": 1,
@@ -4921,6 +4909,18 @@
                 "quantity": 1,
                 "price": 270,
                 "eta": 19
+              },
+              {
+                "id": "D0933",
+                "quantity": 1,
+                "price": 270,
+                "eta": 27
+              },
+              {
+                "id": "D2732",
+                "quantity": 1,
+                "price": 270,
+                "eta": 24
               }
             ],
             "trace": [
@@ -4932,7 +4932,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 5
+                "durationMs": 6
               }
             ]
           }
@@ -4951,7 +4951,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 12,
+      "latencyMs": 14,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -5005,7 +5005,7 @@
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 2
+                "durationMs": 3
               },
               {
                 "toolName": "search_restaurants",
@@ -5029,7 +5029,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 12,
+      "latencyMs": 13,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -5088,7 +5088,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 5
               }
             ]
           }
@@ -5107,7 +5107,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 11,
+      "latencyMs": 12,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -5139,12 +5139,6 @@
                 "eta": 18
               },
               {
-                "id": "D2654",
-                "quantity": 1,
-                "price": 228,
-                "eta": 25
-              },
-              {
                 "id": "D2208",
                 "quantity": 1,
                 "price": 272,
@@ -5155,6 +5149,12 @@
                 "quantity": 1,
                 "price": 228,
                 "eta": 26
+              },
+              {
+                "id": "D0707",
+                "quantity": 1,
+                "price": 228,
+                "eta": 31
               }
             ],
             "trace": [
@@ -5185,7 +5185,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 11,
+      "latencyMs": 13,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -5217,29 +5217,29 @@
                 "eta": 26
               },
               {
-                "id": "D2988",
+                "id": "D2234",
                 "quantity": 1,
-                "price": 231,
+                "price": 272,
                 "eta": 21
               },
               {
-                "id": "D3000",
+                "id": "D2227",
                 "quantity": 1,
-                "price": 184,
-                "eta": 23
+                "price": 272,
+                "eta": 16
               },
               {
-                "id": "D2533",
+                "id": "D1645",
                 "quantity": 1,
-                "price": 218,
-                "eta": 28
+                "price": 228,
+                "eta": 23
               }
             ],
             "trace": [
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 2
+                "durationMs": 3
               },
               {
                 "toolName": "search_restaurants",
@@ -5263,7 +5263,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 9,
+      "latencyMs": 12,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -5285,9 +5285,15 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Jeera Rice** from Dosa Co 25 · ₹272 · ~27 min.",
+            "replyPreview": "Top pick · **Medu Vada** from Sweet Corner 85 · ₹341 · ~22 min.",
             "dishesCount": 4,
             "dishes": [
+              {
+                "id": "D2106",
+                "quantity": 1,
+                "price": 341,
+                "eta": 22
+              },
               {
                 "id": "D0606",
                 "quantity": 1,
@@ -5295,22 +5301,16 @@
                 "eta": 27
               },
               {
-                "id": "D2423",
+                "id": "D2107",
                 "quantity": 1,
-                "price": 286,
-                "eta": 29
+                "price": 272,
+                "eta": 19
               },
               {
-                "id": "D0769",
+                "id": "D2125",
                 "quantity": 1,
-                "price": 124,
-                "eta": 39
-              },
-              {
-                "id": "D0757",
-                "quantity": 1,
-                "price": 124,
-                "eta": 34
+                "price": 272,
+                "eta": 19
               }
             ],
             "trace": [
@@ -5322,7 +5322,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 7
+                "durationMs": 8
               }
             ]
           }
@@ -5341,7 +5341,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 13,
+      "latencyMs": 15,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -5363,21 +5363,9 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Chilli Paneer** from Chaat Darbar 92 · ₹228 · ~25 min.",
+            "replyPreview": "Top pick · **Veg Dum Biryani (Large)** from Masala Cafe 68 · ₹184 · ~35 min.",
             "dishesCount": 4,
             "dishes": [
-              {
-                "id": "D2279",
-                "quantity": 1,
-                "price": 228,
-                "eta": 25
-              },
-              {
-                "id": "D2281",
-                "quantity": 1,
-                "price": 228,
-                "eta": 25
-              },
               {
                 "id": "D1685",
                 "quantity": 1,
@@ -5389,6 +5377,18 @@
                 "quantity": 1,
                 "price": 270,
                 "eta": 19
+              },
+              {
+                "id": "D0933",
+                "quantity": 1,
+                "price": 270,
+                "eta": 27
+              },
+              {
+                "id": "D2732",
+                "quantity": 1,
+                "price": 270,
+                "eta": 24
               }
             ],
             "trace": [
@@ -5400,7 +5400,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 5
+                "durationMs": 6
               }
             ]
           }
@@ -5419,7 +5419,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 11,
+      "latencyMs": 14,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -5457,16 +5457,16 @@
                 "eta": 21
               },
               {
-                "id": "D1267",
-                "quantity": 1,
-                "price": 228,
-                "eta": 24
-              },
-              {
                 "id": "D0805",
                 "quantity": 1,
                 "price": 231,
                 "eta": 26
+              },
+              {
+                "id": "D0806",
+                "quantity": 1,
+                "price": 184,
+                "eta": 21
               }
             ],
             "trace": [
@@ -5478,7 +5478,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 6
+                "durationMs": 5
               }
             ]
           }
@@ -5497,7 +5497,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 14,
+      "latencyMs": 12,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -5552,7 +5552,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 5
+                "durationMs": 4
               }
             ]
           }
@@ -5570,7 +5570,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 10,
+      "latencyMs": 9,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -5600,7 +5600,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 3
               }
             ]
           }
@@ -5618,7 +5618,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 9,
+      "latencyMs": 8,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -5648,7 +5648,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 3
               }
             ]
           }
@@ -5666,7 +5666,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 9,
+      "latencyMs": 8,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -5721,7 +5721,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 3
               }
             ]
           }
@@ -5739,7 +5739,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 9,
+      "latencyMs": 8,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -5842,7 +5842,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 3
               }
             ]
           }
@@ -5860,7 +5860,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 10,
+      "latencyMs": 9,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -6004,7 +6004,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 7,
+      "latencyMs": 8,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -6043,23 +6043,23 @@
                 "eta": 24
               },
               {
-                "id": "D2645",
+                "id": "D0238",
                 "quantity": 1,
-                "price": 322,
-                "eta": 37
+                "price": 272,
+                "eta": 31
               },
               {
-                "id": "D0997",
+                "id": "D1134",
                 "quantity": 1,
-                "price": 399,
-                "eta": 34
+                "price": 270,
+                "eta": 24
               }
             ],
             "trace": [
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 5
+                "durationMs": 6
               }
             ]
           }
@@ -6077,7 +6077,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 10,
+      "latencyMs": 11,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -6116,7 +6116,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 4,
+      "latencyMs": 5,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -6155,7 +6155,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 4,
+      "latencyMs": 5,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -6194,7 +6194,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 4,
+      "latencyMs": 5,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -6265,7 +6265,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 10,
+      "latencyMs": 9,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -6297,7 +6297,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 19,
+      "latencyMs": 17,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -6330,7 +6330,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 16,
+      "latencyMs": 20,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -6365,7 +6365,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 17,
+      "latencyMs": 20,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -6397,7 +6397,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 11,
+      "latencyMs": 12,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -6436,7 +6436,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 4,
+      "latencyMs": 5,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -6663,7 +6663,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 10,
+      "latencyMs": 14,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -6685,9 +6685,15 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Kadai Paneer (Regular)** from Tadka Cafe 73 · ₹272 · ~27 min.",
+            "replyPreview": "Top pick · **Mysore Masala Dosa (Regular)** from Sweet Corner 85 · ₹272 · ~19 min.",
             "dishesCount": 4,
             "dishes": [
+              {
+                "id": "D2114",
+                "quantity": 1,
+                "price": 272,
+                "eta": 19
+              },
               {
                 "id": "D1815",
                 "quantity": 1,
@@ -6701,16 +6707,10 @@
                 "eta": 24
               },
               {
-                "id": "D0457",
+                "id": "D2122",
                 "quantity": 1,
-                "price": 286,
-                "eta": 36
-              },
-              {
-                "id": "D2401",
-                "quantity": 1,
-                "price": 228,
-                "eta": 39
+                "price": 341,
+                "eta": 32
               }
             ],
             "trace": [
@@ -6722,7 +6722,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 3
+                "durationMs": 5
               }
             ]
           },
@@ -6731,9 +6731,21 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Jeera Rice** from Dosa Co 25 · ₹272 · ~27 min.",
+            "replyPreview": "Top pick · **Masala Dosa (Large)** from Sweet Corner 85 · ₹272 · ~19 min.",
             "dishesCount": 4,
             "dishes": [
+              {
+                "id": "D2118",
+                "quantity": 1,
+                "price": 272,
+                "eta": 19
+              },
+              {
+                "id": "D2106",
+                "quantity": 1,
+                "price": 341,
+                "eta": 22
+              },
               {
                 "id": "D0606",
                 "quantity": 1,
@@ -6741,29 +6753,17 @@
                 "eta": 27
               },
               {
-                "id": "D1066",
+                "id": "D2107",
                 "quantity": 1,
-                "price": 286,
-                "eta": 34
-              },
-              {
-                "id": "D0605",
-                "quantity": 1,
-                "price": 341,
-                "eta": 22
-              },
-              {
-                "id": "D2410",
-                "quantity": 1,
-                "price": 228,
-                "eta": 39
+                "price": 272,
+                "eta": 19
               }
             ],
             "trace": [
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 5
               }
             ]
           }
@@ -6783,7 +6783,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 16,
+      "latencyMs": 17,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -6837,7 +6837,7 @@
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 1
+                "durationMs": 2
               },
               {
                 "toolName": "search_restaurants",
@@ -6883,7 +6883,7 @@
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 1
+                "durationMs": 2
               },
               {
                 "toolName": "search_restaurants",
@@ -6972,7 +6972,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 9,
+      "latencyMs": 10,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -7026,7 +7026,7 @@
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 2
+                "durationMs": 4
               },
               {
                 "toolName": "search_restaurants",
@@ -7192,12 +7192,12 @@
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 2
+                "durationMs": 1
               },
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 3
+                "durationMs": 4
               }
             ]
           }
@@ -7218,7 +7218,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 15,
+      "latencyMs": 16,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -7262,7 +7262,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 2
+                "durationMs": 3
               }
             ]
           }
@@ -7281,7 +7281,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 9,
+      "latencyMs": 11,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -7303,119 +7303,32 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Kadai Paneer (Regular)** from Tadka Cafe 73 · ₹272 · ~27 min.",
+            "replyPreview": "Top pick · **Masala Dosa (Large)** from Sweet Corner 85 · ₹272 · ~19 min.",
             "dishesCount": 4,
             "dishes": [
               {
-                "id": "D1815",
+                "id": "D2118",
                 "quantity": 1,
                 "price": 272,
-                "eta": 27
+                "eta": 19
               },
               {
-                "id": "D0606",
+                "id": "D2114",
                 "quantity": 1,
                 "price": 272,
-                "eta": 27
+                "eta": 19
               },
               {
-                "id": "D1066",
-                "quantity": 1,
-                "price": 286,
-                "eta": 34
-              },
-              {
-                "id": "D0609",
-                "quantity": 1,
-                "price": 341,
-                "eta": 24
-              }
-            ],
-            "trace": [
-              {
-                "toolName": "tighten_cart",
-                "success": true,
-                "durationMs": 1
-              },
-              {
-                "toolName": "search_restaurants",
-                "success": true,
-                "durationMs": 4
-              }
-            ]
-          },
-          {
-            "state": "RECOMMENDING",
-            "mode": "deterministic_parser",
-            "provider": "offline-deterministic",
-            "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Jeera Rice** from Dosa Co 25 · ₹272 · ~27 min.",
-            "dishesCount": 4,
-            "dishes": [
-              {
-                "id": "D0606",
-                "quantity": 1,
-                "price": 272,
-                "eta": 27
-              },
-              {
-                "id": "D1066",
-                "quantity": 1,
-                "price": 286,
-                "eta": 34
-              },
-              {
-                "id": "D0605",
+                "id": "D2106",
                 "quantity": 1,
                 "price": 341,
                 "eta": 22
               },
               {
-                "id": "D2410",
-                "quantity": 1,
-                "price": 228,
-                "eta": 39
-              }
-            ],
-            "trace": [
-              {
-                "toolName": "search_restaurants",
-                "success": true,
-                "durationMs": 4
-              }
-            ]
-          },
-          {
-            "state": "RECOMMENDING",
-            "mode": "deterministic_parser",
-            "provider": "offline-deterministic",
-            "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Jeera Rice** from Dosa Co 25 · ₹272 · ~27 min.",
-            "dishesCount": 4,
-            "dishes": [
-              {
-                "id": "D0606",
+                "id": "D1815",
                 "quantity": 1,
                 "price": 272,
                 "eta": 27
-              },
-              {
-                "id": "D1066",
-                "quantity": 1,
-                "price": 286,
-                "eta": 34
-              },
-              {
-                "id": "D2721",
-                "quantity": 1,
-                "price": 92,
-                "eta": 28
-              },
-              {
-                "id": "D0465",
-                "quantity": 1,
-                "price": 228,
-                "eta": 36
               }
             ],
             "trace": [
@@ -7427,6 +7340,47 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
+                "durationMs": 5
+              }
+            ]
+          },
+          {
+            "state": "RECOMMENDING",
+            "mode": "deterministic_parser",
+            "provider": "offline-deterministic",
+            "model": "deterministic-parser-v2",
+            "replyPreview": "Top pick · **Masala Dosa (Large)** from Sweet Corner 85 · ₹272 · ~19 min.",
+            "dishesCount": 4,
+            "dishes": [
+              {
+                "id": "D2118",
+                "quantity": 1,
+                "price": 272,
+                "eta": 19
+              },
+              {
+                "id": "D2106",
+                "quantity": 1,
+                "price": 341,
+                "eta": 22
+              },
+              {
+                "id": "D0606",
+                "quantity": 1,
+                "price": 272,
+                "eta": 27
+              },
+              {
+                "id": "D2107",
+                "quantity": 1,
+                "price": 272,
+                "eta": 19
+              }
+            ],
+            "trace": [
+              {
+                "toolName": "search_restaurants",
+                "success": true,
                 "durationMs": 4
               }
             ]
@@ -7436,9 +7390,21 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Jeera Rice** from Dosa Co 25 · ₹272 · ~27 min.",
+            "replyPreview": "Top pick · **Masala Dosa (Large)** from Sweet Corner 85 · ₹272 · ~19 min.",
             "dishesCount": 4,
             "dishes": [
+              {
+                "id": "D2118",
+                "quantity": 1,
+                "price": 272,
+                "eta": 19
+              },
+              {
+                "id": "D2106",
+                "quantity": 1,
+                "price": 341,
+                "eta": 22
+              },
               {
                 "id": "D0606",
                 "quantity": 1,
@@ -7446,29 +7412,63 @@
                 "eta": 27
               },
               {
-                "id": "D1066",
+                "id": "D2107",
                 "quantity": 1,
-                "price": 286,
-                "eta": 34
+                "price": 272,
+                "eta": 19
+              }
+            ],
+            "trace": [
+              {
+                "toolName": "tighten_cart",
+                "success": true,
+                "durationMs": 3
               },
               {
-                "id": "D2721",
+                "toolName": "search_restaurants",
+                "success": true,
+                "durationMs": 5
+              }
+            ]
+          },
+          {
+            "state": "RECOMMENDING",
+            "mode": "deterministic_parser",
+            "provider": "offline-deterministic",
+            "model": "deterministic-parser-v2",
+            "replyPreview": "Top pick · **Masala Dosa (Large)** from Sweet Corner 85 · ₹272 · ~19 min.",
+            "dishesCount": 4,
+            "dishes": [
+              {
+                "id": "D2118",
                 "quantity": 1,
-                "price": 92,
-                "eta": 28
+                "price": 272,
+                "eta": 19
               },
               {
-                "id": "D0465",
+                "id": "D2106",
                 "quantity": 1,
-                "price": 228,
-                "eta": 36
+                "price": 341,
+                "eta": 22
+              },
+              {
+                "id": "D0606",
+                "quantity": 1,
+                "price": 272,
+                "eta": 27
+              },
+              {
+                "id": "D2107",
+                "quantity": 1,
+                "price": 272,
+                "eta": 19
               }
             ],
             "trace": [
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 5
               }
             ]
           }
@@ -7491,7 +7491,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 31,
+      "latencyMs": 37,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -7545,52 +7545,6 @@
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 1
-              },
-              {
-                "toolName": "search_restaurants",
-                "success": true,
-                "durationMs": 4
-              }
-            ]
-          },
-          {
-            "state": "RECOMMENDING",
-            "mode": "deterministic_parser",
-            "provider": "offline-deterministic",
-            "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Millet Khichdi (Combo)** from Dosa Point 38 · ₹270 · ~27 min.",
-            "dishesCount": 4,
-            "dishes": [
-              {
-                "id": "D0933",
-                "quantity": 1,
-                "price": 270,
-                "eta": 27
-              },
-              {
-                "id": "D2732",
-                "quantity": 1,
-                "price": 270,
-                "eta": 24
-              },
-              {
-                "id": "D2434",
-                "quantity": 1,
-                "price": 231,
-                "eta": 37
-              },
-              {
-                "id": "D2439",
-                "quantity": 1,
-                "price": 184,
-                "eta": 37
-              }
-            ],
-            "trace": [
-              {
-                "toolName": "tighten_cart",
-                "success": true,
                 "durationMs": 2
               },
               {
@@ -7642,7 +7596,53 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 3
+                "durationMs": 6
+              }
+            ]
+          },
+          {
+            "state": "RECOMMENDING",
+            "mode": "deterministic_parser",
+            "provider": "offline-deterministic",
+            "model": "deterministic-parser-v2",
+            "replyPreview": "Top pick · **Millet Khichdi (Combo)** from Dosa Point 38 · ₹270 · ~27 min.",
+            "dishesCount": 4,
+            "dishes": [
+              {
+                "id": "D0933",
+                "quantity": 1,
+                "price": 270,
+                "eta": 27
+              },
+              {
+                "id": "D2732",
+                "quantity": 1,
+                "price": 270,
+                "eta": 24
+              },
+              {
+                "id": "D2434",
+                "quantity": 1,
+                "price": 231,
+                "eta": 37
+              },
+              {
+                "id": "D2439",
+                "quantity": 1,
+                "price": 184,
+                "eta": 37
+              }
+            ],
+            "trace": [
+              {
+                "toolName": "tighten_cart",
+                "success": true,
+                "durationMs": 2
+              },
+              {
+                "toolName": "search_restaurants",
+                "success": true,
+                "durationMs": 6
               }
             ]
           }
@@ -7665,7 +7665,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 23,
+      "latencyMs": 31,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -7713,28 +7713,28 @@
                 "eta": 21
               },
               {
-                "id": "D1267",
+                "id": "D0805",
                 "quantity": 1,
-                "price": 228,
-                "eta": 24
+                "price": 231,
+                "eta": 26
               },
               {
-                "id": "D0053",
+                "id": "D0806",
                 "quantity": 1,
                 "price": 184,
-                "eta": 40
+                "eta": 21
               }
             ],
             "trace": [
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 1
+                "durationMs": 2
               },
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 6
               }
             ]
           },
@@ -7757,71 +7757,71 @@
                 "quantity": 1,
                 "price": 231,
                 "eta": 21
-              },
-              {
-                "id": "D1267",
-                "quantity": 1,
-                "price": 228,
-                "eta": 24
-              },
-              {
-                "id": "D0053",
-                "quantity": 1,
-                "price": 184,
-                "eta": 40
-              }
-            ],
-            "trace": [
-              {
-                "toolName": "tighten_cart",
-                "success": true,
-                "durationMs": 1
-              },
-              {
-                "toolName": "search_restaurants",
-                "success": true,
-                "durationMs": 4
-              }
-            ]
-          },
-          {
-            "state": "RECOMMENDING",
-            "mode": "deterministic_parser",
-            "provider": "offline-deterministic",
-            "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Dal Makhani** from Tadka Express 33 · ₹184 · ~23 min.",
-            "dishesCount": 4,
-            "dishes": [
-              {
-                "id": "D0801",
-                "quantity": 1,
-                "price": 184,
-                "eta": 23
-              },
-              {
-                "id": "D0815",
-                "quantity": 1,
-                "price": 231,
-                "eta": 21
-              },
-              {
-                "id": "D1267",
-                "quantity": 1,
-                "price": 228,
-                "eta": 24
               },
               {
                 "id": "D0805",
                 "quantity": 1,
                 "price": 231,
                 "eta": 26
+              },
+              {
+                "id": "D0806",
+                "quantity": 1,
+                "price": 184,
+                "eta": 21
+              }
+            ],
+            "trace": [
+              {
+                "toolName": "tighten_cart",
+                "success": true,
+                "durationMs": 2
+              },
+              {
+                "toolName": "search_restaurants",
+                "success": true,
+                "durationMs": 6
+              }
+            ]
+          },
+          {
+            "state": "RECOMMENDING",
+            "mode": "deterministic_parser",
+            "provider": "offline-deterministic",
+            "model": "deterministic-parser-v2",
+            "replyPreview": "Top pick · **Dal Makhani** from Tadka Express 33 · ₹184 · ~23 min.",
+            "dishesCount": 4,
+            "dishes": [
+              {
+                "id": "D0801",
+                "quantity": 1,
+                "price": 184,
+                "eta": 23
+              },
+              {
+                "id": "D0815",
+                "quantity": 1,
+                "price": 231,
+                "eta": 21
+              },
+              {
+                "id": "D0805",
+                "quantity": 1,
+                "price": 231,
+                "eta": 26
+              },
+              {
+                "id": "D0806",
+                "quantity": 1,
+                "price": 184,
+                "eta": 21
               }
             ],
             "trace": [
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 6
               }
             ]
           }
@@ -7843,7 +7843,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 28,
+      "latencyMs": 35,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -7902,7 +7902,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 6
               }
             ]
           },
@@ -7943,12 +7943,12 @@
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 2
+                "durationMs": 3
               },
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 6
               }
             ]
           },
@@ -7964,7 +7964,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 5
+                "durationMs": 7
               }
             ]
           }
@@ -7986,7 +7986,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 25,
+      "latencyMs": 33,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -8018,22 +8018,22 @@
                 "eta": 18
               },
               {
-                "id": "D2654",
-                "quantity": 1,
-                "price": 228,
-                "eta": 25
-              },
-              {
                 "id": "D2208",
                 "quantity": 1,
                 "price": 272,
                 "eta": 15
               },
               {
-                "id": "D0406",
+                "id": "D0723",
                 "quantity": 1,
                 "price": 286,
                 "eta": 18
+              },
+              {
+                "id": "D0724",
+                "quantity": 1,
+                "price": 286,
+                "eta": 16
               }
             ],
             "trace": [
@@ -8045,7 +8045,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 10
+                "durationMs": 6
               }
             ]
           },
@@ -8054,14 +8054,14 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Veg Hakka Noodles** from Grill Cafe 59 · ₹184 · ~43 min.",
+            "replyPreview": "Top pick · **Dal Makhani** from Masala Kitchen 17 · ₹286 · ~18 min.",
             "dishesCount": 4,
             "dishes": [
               {
-                "id": "D1455",
+                "id": "D0406",
                 "quantity": 1,
-                "price": 184,
-                "eta": 43
+                "price": 286,
+                "eta": 18
               },
               {
                 "id": "D0422",
@@ -8086,7 +8086,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 6
+                "durationMs": 7
               }
             ]
           },
@@ -8095,15 +8095,9 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Veg Hakka Noodles** from Grill Cafe 59 · ₹184 · ~43 min.",
+            "replyPreview": "Top pick · **Jeera Rice** from Masala Kitchen 17 · ₹286 · ~28 min.",
             "dishesCount": 4,
             "dishes": [
-              {
-                "id": "D1455",
-                "quantity": 1,
-                "price": 184,
-                "eta": 43
-              },
               {
                 "id": "D0404",
                 "quantity": 1,
@@ -8117,10 +8111,16 @@
                 "eta": 28
               },
               {
-                "id": "D0275",
+                "id": "D0707",
                 "quantity": 1,
                 "price": 228,
-                "eta": 37
+                "eta": 31
+              },
+              {
+                "id": "D0725",
+                "quantity": 1,
+                "price": 228,
+                "eta": 31
               }
             ],
             "trace": [
@@ -8132,7 +8132,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 6
               }
             ]
           }
@@ -8154,7 +8154,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 33,
+      "latencyMs": 34,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -8208,7 +8208,7 @@
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 1
+                "durationMs": 2
               },
               {
                 "toolName": "search_restaurants",
@@ -8254,7 +8254,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 5
+                "durationMs": 6
               }
             ]
           },
@@ -8300,7 +8300,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 6
+                "durationMs": 5
               }
             ]
           }
@@ -8322,7 +8322,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 29,
+      "latencyMs": 30,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -8344,44 +8344,44 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Kadai Paneer (Regular)** from Tadka Cafe 73 · ₹272 · ~27 min.",
+            "replyPreview": "Top pick · **Masala Dosa (Large)** from Sweet Corner 85 · ₹272 · ~19 min.",
             "dishesCount": 4,
             "dishes": [
+              {
+                "id": "D2118",
+                "quantity": 1,
+                "price": 272,
+                "eta": 19
+              },
+              {
+                "id": "D2114",
+                "quantity": 1,
+                "price": 272,
+                "eta": 19
+              },
+              {
+                "id": "D2106",
+                "quantity": 1,
+                "price": 341,
+                "eta": 22
+              },
               {
                 "id": "D1815",
                 "quantity": 1,
                 "price": 272,
                 "eta": 27
-              },
-              {
-                "id": "D0606",
-                "quantity": 1,
-                "price": 272,
-                "eta": 27
-              },
-              {
-                "id": "D1066",
-                "quantity": 1,
-                "price": 286,
-                "eta": 34
-              },
-              {
-                "id": "D0609",
-                "quantity": 1,
-                "price": 341,
-                "eta": 24
               }
             ],
             "trace": [
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 3
+                "durationMs": 2
               },
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 7
+                "durationMs": 6
               }
             ]
           },
@@ -8390,39 +8390,39 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Kadai Paneer (Regular)** from Tadka Cafe 73 · ₹272 · ~27 min.",
+            "replyPreview": "Top pick · **Masala Dosa (Large)** from Sweet Corner 85 · ₹272 · ~19 min.",
             "dishesCount": 4,
             "dishes": [
+              {
+                "id": "D2118",
+                "quantity": 1,
+                "price": 272,
+                "eta": 19
+              },
+              {
+                "id": "D2114",
+                "quantity": 1,
+                "price": 272,
+                "eta": 19
+              },
+              {
+                "id": "D2106",
+                "quantity": 1,
+                "price": 341,
+                "eta": 22
+              },
               {
                 "id": "D1815",
                 "quantity": 1,
                 "price": 272,
                 "eta": 27
-              },
-              {
-                "id": "D0606",
-                "quantity": 1,
-                "price": 272,
-                "eta": 27
-              },
-              {
-                "id": "D1066",
-                "quantity": 1,
-                "price": 286,
-                "eta": 34
-              },
-              {
-                "id": "D0609",
-                "quantity": 1,
-                "price": 341,
-                "eta": 24
               }
             ],
             "trace": [
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 3
+                "durationMs": 2
               },
               {
                 "toolName": "search_restaurants",
@@ -8437,38 +8437,20 @@
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
             "replyPreview": "Top pick · **Mysore Masala Dosa (Special)** from Sweet Corner 85 · ₹341 · ~17 min.",
-            "dishesCount": 4,
+            "dishesCount": 1,
             "dishes": [
               {
                 "id": "D2110",
                 "quantity": 1,
                 "price": 341,
                 "eta": 17
-              },
-              {
-                "id": "D2107",
-                "quantity": 1,
-                "price": 272,
-                "eta": 19
-              },
-              {
-                "id": "D2114",
-                "quantity": 1,
-                "price": 272,
-                "eta": 19
-              },
-              {
-                "id": "D2118",
-                "quantity": 1,
-                "price": 272,
-                "eta": 19
               }
             ],
             "trace": [
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 7
+                "durationMs": 6
               }
             ]
           },
@@ -8478,43 +8460,25 @@
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
             "replyPreview": "Top pick · **Mysore Masala Dosa (Special)** from Sweet Corner 85 · ₹341 · ~17 min.",
-            "dishesCount": 4,
+            "dishesCount": 1,
             "dishes": [
               {
                 "id": "D2110",
                 "quantity": 1,
                 "price": 341,
                 "eta": 17
-              },
-              {
-                "id": "D2107",
-                "quantity": 1,
-                "price": 272,
-                "eta": 19
-              },
-              {
-                "id": "D2114",
-                "quantity": 1,
-                "price": 272,
-                "eta": 19
-              },
-              {
-                "id": "D2118",
-                "quantity": 1,
-                "price": 272,
-                "eta": 19
               }
             ],
             "trace": [
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 3
+                "durationMs": 2
               },
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 7
+                "durationMs": 5
               }
             ]
           },
@@ -8523,39 +8487,14 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Idli Sambar (Combo)** from Sweet Corner 85 · ₹272 · ~19 min.",
-            "dishesCount": 4,
-            "dishes": [
-              {
-                "id": "D2125",
-                "quantity": 1,
-                "price": 272,
-                "eta": 19
-              },
-              {
-                "id": "D0605",
-                "quantity": 1,
-                "price": 341,
-                "eta": 22
-              },
-              {
-                "id": "D2101",
-                "quantity": 1,
-                "price": 272,
-                "eta": 22
-              },
-              {
-                "id": "D2106",
-                "quantity": 1,
-                "price": 341,
-                "eta": 22
-              }
-            ],
+            "replyPreview": "I couldn’t find a compatible match for these filters in Bengaluru at an open restaurant. Which filter would you like to change?",
+            "dishesCount": 0,
+            "dishes": [],
             "trace": [
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 7
+                "durationMs": 6
               }
             ]
           }
@@ -8580,7 +8519,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 58,
+      "latencyMs": 54,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -8634,12 +8573,12 @@
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 1
+                "durationMs": 3
               },
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 6
+                "durationMs": 5
               }
             ]
           },
@@ -8701,7 +8640,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 6
               }
             ]
           },
@@ -8717,7 +8656,7 @@
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 2
+                "durationMs": 3
               },
               {
                 "toolName": "search_restaurants",
@@ -8746,7 +8685,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 42,
+      "latencyMs": 43,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -8784,28 +8723,28 @@
                 "eta": 21
               },
               {
-                "id": "D1267",
+                "id": "D0805",
                 "quantity": 1,
-                "price": 228,
-                "eta": 24
+                "price": 231,
+                "eta": 26
               },
               {
-                "id": "D0053",
+                "id": "D0806",
                 "quantity": 1,
                 "price": 184,
-                "eta": 40
+                "eta": 21
               }
             ],
             "trace": [
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 3
+                "durationMs": 2
               },
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 7
+                "durationMs": 6
               }
             ]
           },
@@ -8830,16 +8769,16 @@
                 "eta": 21
               },
               {
-                "id": "D1267",
+                "id": "D0805",
                 "quantity": 1,
-                "price": 228,
-                "eta": 24
+                "price": 231,
+                "eta": 26
               },
               {
-                "id": "D0053",
+                "id": "D0806",
                 "quantity": 1,
                 "price": 184,
-                "eta": 40
+                "eta": 21
               }
             ],
             "trace": [
@@ -8847,52 +8786,6 @@
                 "toolName": "tighten_cart",
                 "success": true,
                 "durationMs": 3
-              },
-              {
-                "toolName": "search_restaurants",
-                "success": true,
-                "durationMs": 4
-              }
-            ]
-          },
-          {
-            "state": "RECOMMENDING",
-            "mode": "deterministic_parser",
-            "provider": "offline-deterministic",
-            "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Veg Manchurian (Combo)** from Dosa Junction 51 · ₹228 · ~24 min.",
-            "dishesCount": 4,
-            "dishes": [
-              {
-                "id": "D1267",
-                "quantity": 1,
-                "price": 228,
-                "eta": 24
-              },
-              {
-                "id": "D0805",
-                "quantity": 1,
-                "price": 231,
-                "eta": 26
-              },
-              {
-                "id": "D0062",
-                "quantity": 1,
-                "price": 184,
-                "eta": 30
-              },
-              {
-                "id": "D0071",
-                "quantity": 1,
-                "price": 231,
-                "eta": 27
-              }
-            ],
-            "trace": [
-              {
-                "toolName": "tighten_cart",
-                "success": true,
-                "durationMs": 2
               },
               {
                 "toolName": "search_restaurants",
@@ -8906,15 +8799,9 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Top pick · **Veg Manchurian (Combo)** from Dosa Junction 51 · ₹228 · ~24 min.",
+            "replyPreview": "Top pick · **Jeera Rice** from Tadka Express 33 · ₹231 · ~26 min.",
             "dishesCount": 4,
             "dishes": [
-              {
-                "id": "D1267",
-                "quantity": 1,
-                "price": 228,
-                "eta": 24
-              },
               {
                 "id": "D0805",
                 "quantity": 1,
@@ -8928,10 +8815,16 @@
                 "eta": 30
               },
               {
-                "id": "D0071",
+                "id": "D0505",
                 "quantity": 1,
-                "price": 231,
-                "eta": 27
+                "price": 92,
+                "eta": 24
+              },
+              {
+                "id": "D0811",
+                "quantity": 1,
+                "price": 184,
+                "eta": 21
               }
             ],
             "trace": [
@@ -8939,6 +8832,52 @@
                 "toolName": "tighten_cart",
                 "success": true,
                 "durationMs": 3
+              },
+              {
+                "toolName": "search_restaurants",
+                "success": true,
+                "durationMs": 5
+              }
+            ]
+          },
+          {
+            "state": "RECOMMENDING",
+            "mode": "deterministic_parser",
+            "provider": "offline-deterministic",
+            "model": "deterministic-parser-v2",
+            "replyPreview": "Top pick · **Jeera Rice** from Tadka Express 33 · ₹231 · ~26 min.",
+            "dishesCount": 4,
+            "dishes": [
+              {
+                "id": "D0805",
+                "quantity": 1,
+                "price": 231,
+                "eta": 26
+              },
+              {
+                "id": "D0062",
+                "quantity": 1,
+                "price": 184,
+                "eta": 30
+              },
+              {
+                "id": "D0811",
+                "quantity": 1,
+                "price": 184,
+                "eta": 21
+              },
+              {
+                "id": "D1407",
+                "quantity": 1,
+                "price": 270,
+                "eta": 31
+              }
+            ],
+            "trace": [
+              {
+                "toolName": "tighten_cart",
+                "success": true,
+                "durationMs": 2
               },
               {
                 "toolName": "search_restaurants",
@@ -8984,12 +8923,12 @@
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 3
+                "durationMs": 2
               },
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 5
+                "durationMs": 6
               }
             ]
           },
@@ -9030,7 +8969,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 9
+                "durationMs": 7
               }
             ]
           }
@@ -9058,7 +8997,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 66,
+      "latencyMs": 65,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -9081,9 +9020,15 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Meri pehli pasand · **Kadai Paneer (Combo)** from Chaat House 49 · ₹184 · ~49 min.",
+            "replyPreview": "Meri pehli pasand · **Mysore Masala Dosa (Regular)** from Sweet Corner 85 · ₹272 · ~19 min.",
             "dishesCount": 4,
             "dishes": [
+              {
+                "id": "D2114",
+                "quantity": 1,
+                "price": 272,
+                "eta": 19
+              },
               {
                 "id": "D1216",
                 "quantity": 1,
@@ -9095,12 +9040,6 @@
                 "quantity": 1,
                 "price": 228,
                 "eta": 39
-              },
-              {
-                "id": "D0457",
-                "quantity": 1,
-                "price": 286,
-                "eta": 36
               },
               {
                 "id": "D1818",
@@ -9118,7 +9057,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 7
+                "durationMs": 6
               }
             ]
           }
@@ -9137,7 +9076,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 13,
+      "latencyMs": 14,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -9161,21 +9100,9 @@
             "mode": "deterministic_parser",
             "provider": "offline-deterministic",
             "model": "deterministic-parser-v2",
-            "replyPreview": "Meri pehli pasand · **Chilli Paneer** from Chaat Darbar 92 · ₹228 · ~25 min.",
+            "replyPreview": "Meri pehli pasand · **Veg Dum Biryani (Large)** from Masala Cafe 68 · ₹184 · ~35 min.",
             "dishesCount": 4,
             "dishes": [
-              {
-                "id": "D2279",
-                "quantity": 1,
-                "price": 228,
-                "eta": 25
-              },
-              {
-                "id": "D2281",
-                "quantity": 1,
-                "price": 228,
-                "eta": 25
-              },
               {
                 "id": "D1685",
                 "quantity": 1,
@@ -9187,6 +9114,18 @@
                 "quantity": 1,
                 "price": 270,
                 "eta": 19
+              },
+              {
+                "id": "D0933",
+                "quantity": 1,
+                "price": 270,
+                "eta": 27
+              },
+              {
+                "id": "D2732",
+                "quantity": 1,
+                "price": 270,
+                "eta": 24
               }
             ],
             "trace": [
@@ -9198,7 +9137,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 7
+                "durationMs": 6
               }
             ]
           }
@@ -9217,7 +9156,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 15,
+      "latencyMs": 12,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -9256,16 +9195,16 @@
                 "eta": 21
               },
               {
-                "id": "D2155",
+                "id": "D1407",
                 "quantity": 1,
-                "price": 151,
-                "eta": 29
+                "price": 270,
+                "eta": 31
               },
               {
-                "id": "D2766",
+                "id": "D1413",
                 "quantity": 1,
-                "price": 126,
-                "eta": 32
+                "price": 338,
+                "eta": 31
               }
             ],
             "trace": [
@@ -9326,12 +9265,12 @@
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 3
+                "durationMs": 2
               },
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 2
+                "durationMs": 3
               }
             ]
           }
@@ -9350,7 +9289,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 11,
+      "latencyMs": 10,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -9384,22 +9323,22 @@
                 "eta": 15
               },
               {
-                "id": "D2654",
+                "id": "D0723",
                 "quantity": 1,
-                "price": 228,
-                "eta": 25
+                "price": 286,
+                "eta": 18
+              },
+              {
+                "id": "D0724",
+                "quantity": 1,
+                "price": 286,
+                "eta": 16
               },
               {
                 "id": "D0411",
                 "quantity": 1,
                 "price": 286,
                 "eta": 28
-              },
-              {
-                "id": "D0870",
-                "quantity": 1,
-                "price": 272,
-                "eta": 31
               }
             ],
             "trace": [
@@ -9411,7 +9350,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 7
+                "durationMs": 6
               }
             ]
           }
@@ -9430,7 +9369,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 14,
+      "latencyMs": 13,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -9485,12 +9424,12 @@
               {
                 "toolName": "tighten_cart",
                 "success": true,
-                "durationMs": 2
+                "durationMs": 3
               },
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 6
+                "durationMs": 4
               }
             ]
           }
@@ -9509,7 +9448,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 13,
+      "latencyMs": 12,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -9544,7 +9483,7 @@
               {
                 "toolName": "search_restaurants",
                 "success": true,
-                "durationMs": 4
+                "durationMs": 3
               }
             ]
           }
@@ -9563,7 +9502,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 11,
+      "latencyMs": 10,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -9603,7 +9542,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 8,
+      "latencyMs": 7,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -9633,7 +9572,7 @@
               {
                 "toolName": "view_cart",
                 "success": true,
-                "durationMs": 6
+                "durationMs": 4
               }
             ]
           }
@@ -9651,7 +9590,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 11,
+      "latencyMs": 9,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -9723,7 +9662,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 23,
+      "latencyMs": 20,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -9755,7 +9694,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 14,
+      "latencyMs": 13,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -9819,7 +9758,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 10,
+      "latencyMs": 11,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -9851,7 +9790,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 10,
+      "latencyMs": 9,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -9883,7 +9822,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 9,
+      "latencyMs": 10,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -9915,7 +9854,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 8,
+      "latencyMs": 9,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -10011,7 +9950,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 9,
+      "latencyMs": 8,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -10101,7 +10040,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 4,
+      "latencyMs": 5,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -10260,7 +10199,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 17,
+      "latencyMs": 16,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -10293,7 +10232,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 14,
+      "latencyMs": 15,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -10326,7 +10265,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 15,
+      "latencyMs": 14,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -10412,7 +10351,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 4,
+      "latencyMs": 5,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
@@ -10451,7 +10390,7 @@
       "duplicateOrder": false,
       "isDatasetAnomaly": false,
       "failureReason": null,
-      "latencyMs": 3,
+      "latencyMs": 2,
       "inputTokens": 0,
       "outputTokens": 0,
       "costUsd": 0
