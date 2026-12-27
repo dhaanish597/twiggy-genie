@@ -24,8 +24,8 @@ afterAll(async () => {
   await conn.pool.end();
 });
 
-async function shopper() {
-  const profile = { city: "Bengaluru", diet: "veg" as const, allergens: ["peanut"], defaultBudgetInr: null };
+async function shopper(city = "Bengaluru") {
+  const profile = { city, diet: "veg" as const, allergens: ["peanut"], defaultBudgetInr: null };
   const response = await fetch(baseUrl + "/api/eval/token", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -53,6 +53,39 @@ async function shopper() {
 }
 
 describe("Deterministic agent through real Streamable HTTP MCP", () => {
+  it("broadens an unavailable dish search in the same chat without losing the spoken budget", async () => {
+    const turn = await shopper();
+    const first = await turn("Shawarma under hundred rupees");
+    expect(first.recommendedDishes).toHaveLength(0);
+    expect(first.nextContext.activeConstraints).toMatchObject({query:"shawarma", explicitMaxBudgetInr:100});
+    for (const message of ["Okay anything under hundred rupees", "Anything not just show anything Under hundred rupees is fine"]) {
+      const result = await turn(message);
+      expect(result.nextContext.activeConstraints?.query).toBeUndefined();
+      expect(result.reply).not.toMatch(/shawarma/i);
+      expect(result.recommendedDishes.length).toBeGreaterThan(0);
+      for (const dish of result.recommendedDishes) {
+        expect(dish.price).toBeLessThanOrEqual(100);
+        expect(dish.veg_type).toBe("veg");
+        expect(dish.allergens).not.toContain("peanut");
+      }
+    }
+  });
+  it("distinguishes an inherited price limit from unavailable fried rice in Chennai", async () => {
+    const turn = await shopper("Chennai");
+    await turn("Shawarma under hundred rupees");
+    await turn("Anything under hundred rupees");
+    const miss = await turn("I want a fried rice");
+    expect(miss.reply).toContain("₹100");
+    expect(miss.reply).toContain("₹184");
+    expect(miss.reply).toContain("Urban Point 120");
+    expect(miss.nextContext.activeConstraints?.explicitMaxBudgetInr).toBe(100);
+    expect(miss.recommendedDishes).toHaveLength(0);
+    const accepted = await turn(miss.quickReplies[0]!);
+    expect(accepted.recommendedDishes).toContainEqual(expect.objectContaining({
+      name: "Schezwan Fried Rice (Combo)", price: 184, restaurant_name: "Urban Point 120",
+    }));
+    expect(accepted.placedOrder).toBeNull();
+  });
   it("interrupts consent, refreshes after approval plus edit, then places and tracks", async () => {
     const turn = await shopper();
     const list = await turn("Bhai spicy veg 800 ke andar, peanuts bilkul nahi chahiye");

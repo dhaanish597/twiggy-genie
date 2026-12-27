@@ -12,6 +12,7 @@ export const interpretationTool: ToolDefinition = {
   parameters: {
     type: "object",
     properties: {
+      change: { type: "string", enum: ["broaden", "switch"], description: "Only for changes of mind. broaden = any food is fine, omit dish and cuisine. switch = a specific replacement dish or cuisine. Omit for price, speed or other refinements." },
       dish: { type: "string", description: "Specific dish name only, without modifiers" },
       cuisine: { type: "string", enum: [...CUISINES] },
       allergens: { type: "array", items: { type: "string", enum: [...KNOWN_ALLERGENS] } },
@@ -36,6 +37,7 @@ export function buildSystemPrompt(input: { activeConstraints?: ConversationConst
 
 const proposal = z
   .object({
+    change: z.enum(["broaden", "switch"]).optional(),
     dish: z.string().trim().min(1).max(80).optional(),
     cuisine: z.enum(CUISINES).optional(),
     diet: z.enum(["jain", "veg", "eggetarian", "nonveg"]).optional(),
@@ -48,15 +50,24 @@ const proposal = z
   })
   .strict();
 
-export function applyProposal(c: ConversationConstraints, args: unknown) {
+export function applyProposal(c: ConversationConstraints, args: unknown, prior?: ConversationConstraints, broadenSearch = false) {
   const p = proposal.parse(args);
   if (p.diet) c.sessionDiet = strictestDiet((c.sessionDiet ?? "nonveg") as Diet, p.diet);
   if (p.allergens?.length)
     c.sessionAllergens = normalizeAllergenList([...(c.sessionAllergens ?? []), ...p.allergens]);
   if (p.exclusions?.length) c.excludedTerms = [...new Set([...(c.excludedTerms ?? []), ...p.exclusions])];
   // Never replace a deterministic constraint with a model guess.
-  c.query ??= p.dish;
-  c.cuisine ??= p.cuisine;
+  const broad = broadenSearch || p.change === "broaden";
+  const switching = p.change === "switch" && (p.dish || p.cuisine);
+  if (prior && (broad || switching)) {
+    if (c.query === prior.query) delete c.query;
+    if (c.cuisine === prior.cuisine) delete c.cuisine;
+    if (broad && c.restaurantName === prior.restaurantName) delete c.restaurantName;
+  }
+  if (!broad) {
+    c.query ??= p.dish;
+    c.cuisine ??= p.cuisine;
+  }
   c.servings ??= p.servings;
   c.explicitMaxBudgetInr ??= p.maxPrice;
   c.maxEtaMinutes ??= p.maxMinutes;

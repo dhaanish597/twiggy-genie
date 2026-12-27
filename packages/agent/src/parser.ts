@@ -19,6 +19,9 @@ const counts: Record<string, number> = {
   chaar: 4,
 };
 const numberOf = (text: string) => counts[text] ?? Number(text);
+const tens: Record<string, number> = {
+  twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+};
 const dishNames = [
   "hyderabadi chicken biryani",
   "mysore masala dosa",
@@ -124,6 +127,7 @@ export function parseDeterministicConstraints(
   constraints: ConversationConstraints;
   requestedQty?: number;
   explicitRestaurantMention?: string;
+  broadenSearch?: boolean;
 } {
   // Unresolved scripts must not become unrestricted searches.
   const hindi: Record<string, string> = {
@@ -141,6 +145,8 @@ export function parseDeterministicConstraints(
     .toLowerCase()
     .trim()
     .replace(/(\d),(?=\d{3}\b)/g, "$1")
+    .replace(/\b(?:(a|one|two|three|four|five|six|seven|eight|nine) )?hundred\b(?: (?:and )?(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b(?:[ -](one|two|three|four|five|six|seven|eight|nine)\b)?)?/g,
+      (_, n: string, t: string, u: string) => String((counts[n] ?? 1) * 100 + (tens[t] ?? 0) + (counts[u] ?? 0)))
     .replace(/’/g, "'")
     .replace(/\b(?:don't|do not|never)\s+(?:include|add|use|put)\s+(?:any\s+)?(tree nuts?|[a-z_]+)/g,
       (phrase, word:string) => isKnownAllergen(normalizeAllergen(word)) ? "without "+word : phrase)
@@ -203,8 +209,21 @@ export function parseDeterministicConstraints(
     return { intent: "confirm", constraints: next };
   }
 
+  // A change of food preference does not cancel safety, quantity, time or price limits.
+  const broadenSearch = /\b(anything|any (?:food|dish|meal|cuisine)|something else|whatever is available|kuch (?:bhi|aur)|forget (?:that|it)|other options)\b/.test(lower)
+    && !/\b(?:not|avoid|without|exclude) anything\b|\banything (?:with|like|similar to)\b/.test(lower);
+  if (broadenSearch) {
+    delete next.query;
+    delete next.cuisine;
+    delete next.restaurantName;
+    delete next.excludedIds;
+    delete next.minPrice;
+  }
+  if (/\bany restaurant\b/.test(lower)) delete next.restaurantName;
+
   // Vague request (English + Hinglish)
   if (
+    !(broadenSearch && (prior.explicitMaxBudgetInr || prior.query || prior.cuisine || prior.restaurantName)) &&
     /^(something nice|anything good|surprise me|suggest something|kuch\s+(acha|achha|badiya|badhiya|bhi)(\s+(suggest|batao|dikhao|lao)(\s+karo)?)?)[!. ?]*$/i.test(
       lower,
     )
@@ -339,18 +358,22 @@ export function parseDeterministicConstraints(
     if (requestedCuisine !== next.cuisine) delete next.query;
     next.cuisine = requestedCuisine;
   }
-  if (requestedDish) next.query = requestedDish;
+  if (requestedDish) {
+    if (requestedDish !== prior.query && !requestedCuisine) delete next.cuisine;
+    next.query = requestedDish;
+  }
   // Preserve short dish names outside the catalog so an empty search stays empty.
   const subject = foodText.replace(/\s+(?:under|below|within|up to)\s*(?:₹|rs\.?)?\s*[\d,]+(?:\s*rupees)?[.!?]?$/i, "");
   const name = subject
     .replace(/^(?:order|add|get me|find me|i want|show me)\s+(?:a\s+|an\s+)?/, "")
     .replace(/[.!?]$/, "");
   if (
-    !requestedDish && !requestedCuisine &&
+    !broadenSearch && !requestedDish && !requestedCuisine &&
     (subject !== foodText || /^(?:order|add|get me|find me|i want|show me)\s+/.test(subject)) &&
     /^[a-z-]+(?:\s+[a-z-]+)?$/.test(name) &&
     !/\b(something|anything|meals?|breakfast|dinner|lunch|snacks?|spicy|mild|healthy|veg|vegetarian|non|jain|food|desserts?|sweet|one|it|that|this|first|second|third|fourth|usual|order|from|cart|cheap|options?|dishes|kuch|no|without|avoid|allergy|faster|more|keep|make|show|only|delivery|high|protein)\b/.test(name)
   ) {
+    if (name !== prior.query) delete next.cuisine;
     next.query = name;
   }
   if (
@@ -382,5 +405,5 @@ export function parseDeterministicConstraints(
   )
     return { intent: "add", constraints: next };
   if (/\b(preview|checkout|bill|summary)\b/.test(lower)) return { intent: "preview", constraints: next };
-  return { intent: "search", constraints: next, explicitRestaurantMention: restaurant };
+  return { intent: "search", constraints: next, broadenSearch, explicitRestaurantMention: restaurant };
 }

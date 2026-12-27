@@ -290,7 +290,7 @@ export async function runGenieTurn(params: {
     ) {
       try {
         const llm = await generateLlmStep({
-          systemPrompt: buildSystemPrompt(context),
+          systemPrompt: buildSystemPrompt(parsed.broadenSearch ? { activeConstraints: c } : context),
           messages: [{ role: "user", content: userMessage }],
           tools: [interpretationTool],
           timeoutMs: 8000,
@@ -300,11 +300,11 @@ export async function runGenieTurn(params: {
         result.metrics.estimatedCostUsd = estimateCostUsd(llm.model, llm.inputTokens, llm.outputTokens);
         const proposal = llm.toolCalls[0];
         if (!proposal || proposal.name !== interpretationTool.name) throw new Error("Invalid interpretation");
-        const vague = applyProposal(c, proposal.args);
+        const vague = applyProposal(c, proposal.args, previous, parsed.broadenSearch);
         result.mode = "llm";
         result.model = llm.model;
         result.provider = llm.provider;
-        if (vague && !c.restaurantName && !c.query && !c.cuisine && !c.explicitMaxBudgetInr) return clarify();
+        if (vague && !parsed.broadenSearch && !c.restaurantName && !c.query && !c.cuisine && !c.explicitMaxBudgetInr) return clarify();
       } catch {
         if (!params.allowDeterministicFallback)
           throw new Error("LLM_ERROR: No valid interpretation received.");
@@ -540,8 +540,31 @@ export async function runGenieTurn(params: {
       const name = c.restaurantName ?? c.query ?? c.cuisine ?? "these filters";
       const notice =
         portions >= 5 ? ` For ${portions} portions, any total above ₹2,000 requires two confirmations.` : "";
+      const cap = c.explicitMaxBudgetInr;
+      // Diagnose a price miss without relaxing the cart or offering out-of-budget cards.
+      if (cap && intent === "search" && traces.length < 6) {
+        const prices = await call("search_restaurants", {
+          ...searchArgs(), max_price: undefined, sort: "price_asc", limit: 1,
+        });
+        const lowest = prices.ok ? (prices.data.top_dishes as SafeDishView[])[0] : undefined;
+        if (lowest && lowest.price * portions > cap) {
+          const total = lowest.price * portions;
+          const target = c.query ?? c.cuisine ?? "dishes";
+          const quantity = portions > 1 ? `${portions} × ` : "";
+          return finish(
+            `I found ${target} in ${profile.city}, but none within your ₹${cap} limit. ` +
+            `The lowest matching price is ₹${total} for ${quantity}**${lowest.name}** from ${lowest.restaurant_name}. ` +
+            `Raise the limit by ₹${total - cap}?${notice}`,
+            [`Set budget to ₹${total}`, ...(c.query || c.cuisine || c.restaurantName ? [`Anything under ₹${cap}`] : [])],
+          );
+        }
+      }
+      const budget = cap ? ` within ₹${cap}` : "";
+      const hasTarget = c.restaurantName || c.query || c.cuisine;
       return finish(
-        `I couldn’t find a compatible match for ${name} in ${profile.city} at an open restaurant.${notice} Which filter would you like to change?`,
+        `I couldn’t find a compatible match for ${name}${budget} in ${profile.city} at an open restaurant.${notice} ` +
+          (hasTarget ? "Want to see other dishes that fit your preferences?" : "Which filter would you like to change?"),
+        hasTarget ? [cap ? `Anything under ₹${cap}` : "Show me anything else"] : [],
       );
     }
     const first = dishes[0]!;

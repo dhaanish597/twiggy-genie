@@ -70,6 +70,25 @@ describe("Ordering language", () => {
     for (const [key, value] of Object.entries(expected))
       expect(result[key as keyof ConversationConstraints]).toEqual(value);
   });
+  it.each(["anything else", "kuch bhi dikhao", "other options", "okay anything under ₹100"])(
+    "drops the previous food choice for %s and preserves restrictions", message => {
+      const prior = {query:"shawarma", cuisine:"Indian", restaurantName:"Cafe", sessionDiet:"veg",
+        sessionAllergens:["peanut"], explicitMaxBudgetInr:100, maxEtaMinutes:35};
+      const parsed = parse(message, prior);
+      expect(parsed.intent).toBe("search");
+      applyProposal(parsed.constraints, {dish:"shawarma", maxPrice:500}, prior, parsed.broadenSearch);
+      expect(parsed.constraints).toEqual({language:expect.any(String), sessionDiet:"veg",
+        sessionAllergens:["peanut"], explicitMaxBudgetInr:100, maxEtaMinutes:35});
+    },
+  );
+  it("keeps the dish for a price refinement and accepts a replacement afterwards", () => {
+    const prior = parse("Shawarma under hundred rupees").constraints;
+    const refined = parse("under two hundred and fifty rupees", prior).constraints;
+    expect(refined).toMatchObject({query:"shawarma", explicitMaxBudgetInr:250});
+    const replacement = {...refined};
+    applyProposal(replacement, {change:"switch", dish:"falafel"}, refined);
+    expect(replacement).toMatchObject({query:"falafel", explicitMaxBudgetInr:250});
+  });
   it("retains safety constraints across many follow-up requests", () => {
     let c = parse("Jain dinner under ₹400 within 35 minutes without peanuts").constraints;
     for (let i = 0; i < 20; i++) c = parse(i % 2 ? "show faster veg" : "something similar", c).constraints;
